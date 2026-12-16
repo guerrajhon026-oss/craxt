@@ -489,8 +489,14 @@ select {
   color: var(--muted);
 }
 
-.cy-cupo-statement {
+.cy-cupo-block {
   margin: 14px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.cy-cupo-statement {
+  margin: 0;
   max-width: 18ch;
   font-family: var(--font-display), sans-serif;
   font-size: clamp(1.55rem, 3.6vw, 2.35rem);
@@ -509,6 +515,16 @@ select {
   text-underline-offset: 0.12em;
 }
 
+.cy-cupo-trust {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--muted);
+  font-family: var(--font-body), "Segoe UI", sans-serif;
+  font-size: 0.98rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
 .cy-cupo-banner {
   margin: -8px 0 24px;
   padding: 16px 18px;
@@ -521,6 +537,12 @@ select {
     );
   border: 2px solid var(--lime);
   box-shadow: 4px 4px 0 color-mix(in srgb, var(--lime-deep) 55%, #1a1a1a);
+  display: grid;
+  gap: 8px;
+}
+
+.cy-cupo-banner > p:first-child {
+  margin: 0;
   font-family: var(--font-display), sans-serif;
   font-size: clamp(1.2rem, 2.8vw, 1.7rem);
   font-weight: 800;
@@ -529,8 +551,14 @@ select {
   color: var(--ink);
 }
 
-.cy-cupo-banner span {
+.cy-cupo-banner > p:first-child span {
   color: #0f5d28;
+}
+
+.cy-cupo-banner .cy-cupo-trust {
+  max-width: none;
+  color: #2a4a32;
+  font-size: 0.95rem;
 }
 
 .cy-saldo-tip {
@@ -546,6 +574,14 @@ select {
 
 .cy-saldo-tip span {
   color: #0f5d28;
+}
+
+.cy-form .cy-cupo-trust,
+.cy-grid .cy-cupo-trust {
+  display: block;
+  margin-top: 2px;
+  max-width: none;
+  font-size: 0.9rem;
 }
 
 .cy-upload {

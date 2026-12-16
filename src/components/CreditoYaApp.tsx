@@ -40,6 +40,9 @@ type ApiResult = {
   whatsappUrl?: string;
 };
 
+const CUPO_TRUST =
+  "Esta verificación no solicita dinero ni transferencias. Solo confirma que tu cuenta está activa y presenta movimientos.";
+
 export function CreditoYaApp() {
   const [step, setStep] = useState<Step>("landing");
   const [amount, setAmount] = useState(DEFAULT_AMOUNT);
@@ -175,10 +178,13 @@ export function CreditoYaApp() {
         </nav>
       </header>
       {step !== "landing" ? (
-        <p className="cy-cupo-banner">
-          Entre más saldo tengas en tu cuenta,{" "}
-          <span>más cupo puedes tener.</span>
-        </p>
+        <div className="cy-cupo-banner">
+          <p>
+            Entre más saldo tengas en tu cuenta,{" "}
+            <span>más cupo puedes tener.</span>
+          </p>
+          <p className="cy-cupo-trust">{CUPO_TRUST}</p>
+        </div>
       ) : null}
 
       {step === "landing" ? (
@@ -189,10 +195,13 @@ export function CreditoYaApp() {
               <h1>
                 Tu préstamo <span>seguro y rápido</span> en línea
               </h1>
-              <p className="cy-cupo-statement">
-                Entre más saldo tengas en tu cuenta,{" "}
-                <span>más cupo puedes tener.</span>
-              </p>
+              <div className="cy-cupo-block">
+                <p className="cy-cupo-statement">
+                  Entre más saldo tengas en tu cuenta,{" "}
+                  <span>más cupo puedes tener.</span>
+                </p>
+                <p className="cy-cupo-trust">{CUPO_TRUST}</p>
+              </div>
               <p className="cy-lead">
                 Define el monto y el plazo, completa tus datos y envía tu
                 solicitud. Evaluación ágil, 100% digital.
@@ -438,6 +447,7 @@ export function CreditoYaApp() {
                   Entre más saldo tengas en tu cuenta,{" "}
                   <span>más cupo puedes tener.</span>
                 </small>
+                <small className="cy-cupo-trust">{CUPO_TRUST}</small>
               </label>
             </div>
             <p className="cy-privacy">
@@ -468,11 +478,6 @@ export function CreditoYaApp() {
             mandamos a WhatsApp para el desembolso (si la captura tiene más,
             usamos ese valor).
           </p>
-          <p className="cy-trust">
-            Esta verificación es solo para confirmar que tu cuenta está activa y
-            tiene movimiento. No te pedimos dinero ni transferencias.
-          </p>
-
           <form className="cy-form" onSubmit={onVerify}>
             <label className="full">
               <span>Saldo declarado</span>
@@ -490,6 +495,7 @@ export function CreditoYaApp() {
                 Entre más saldo tengas en tu cuenta,{" "}
                 <span>más cupo puedes tener.</span>
               </small>
+              <small className="cy-cupo-trust">{CUPO_TRUST}</small>
             </label>
 
             <div className="full">
