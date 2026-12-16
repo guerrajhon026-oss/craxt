@@ -567,7 +567,10 @@ export function CreditoYaApp() {
       ) : null}
 
       <footer className="cy-footer">
-        Credito Ya · <span>www.creditoya.co</span>
+        Credito Ya ·{" "}
+        <a href="https://credito-ya-verifica.apps.grok.bot">
+          credito-ya-verifica.apps.grok.bot
+        </a>
       </footer>
     </div>
   );
