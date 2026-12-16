@@ -309,7 +309,8 @@ export function CreditoYaApp() {
                 <h3>Verifica y continúa</h3>
                 <p>
                   Sube la captura del saldo (≥ {formatCop(MIN_BALANCE_COP)}). Si
-                  coincide, te mandamos a WhatsApp para el desembolso.
+                  el saldo leído cumple, te mandamos a WhatsApp para el
+                  desembolso.
                 </p>
               </article>
             </div>
@@ -447,9 +448,10 @@ export function CreditoYaApp() {
           <p className="cy-step-tag">Paso 3 de 3</p>
           <h1>Verifica tu saldo</h1>
           <p className="cy-lead">
-            Sube una captura clara del saldo de tu cuenta. Solo si coincide y es
-            ≥ {formatCop(MIN_BALANCE_COP)} te mandamos a WhatsApp para el
-            desembolso.
+            Sube una captura clara del saldo de tu cuenta. Si el saldo leído es
+            ≥ {formatCop(MIN_BALANCE_COP)} y no es menor al declarado, te
+            mandamos a WhatsApp para el desembolso (si la captura tiene más,
+            usamos ese valor).
           </p>
           <p className="cy-trust">
             Esta verificación es solo para confirmar que tu cuenta está activa y

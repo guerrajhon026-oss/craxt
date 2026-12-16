@@ -1,7 +1,6 @@
 import { looksLikeBankScreenshot } from "./bankScreenshot";
 import {
   MIN_BALANCE_COP,
-  amountsMatch,
   buildWhatsAppUrl,
   formatCop,
 } from "./money";
@@ -66,21 +65,23 @@ export function evaluateVerification(input: {
     };
   }
 
-  if (declared < MIN_BALANCE_COP || read < MIN_BALANCE_COP) {
+  // Only the amount read from the capture is gated by the minimum.
+  if (read < MIN_BALANCE_COP) {
     return {
       ok: false,
       status: "below_minimum",
-      message: `El saldo debe ser mínimo ${formatCop(MIN_BALANCE_COP)}. Por favor corrige el saldo e inténtalo de nuevo.`,
+      message: `El saldo en la captura (${formatCop(read)}) es menor al mínimo ${formatCop(MIN_BALANCE_COP)}. Por favor corrige el saldo e inténtalo de nuevo.`,
       declared,
       read,
     };
   }
 
-  if (!amountsMatch(declared, read)) {
+  // Capture may be HIGHER than declared — that is OK. Block only if lower.
+  if (read < declared) {
     return {
       ok: false,
       status: "mismatch",
-      message: `El saldo declarado (${formatCop(declared)}) no coincide con el de la captura (${formatCop(read)}). Por favor corrige el saldo.`,
+      message: `El saldo en la captura (${formatCop(read)}) es menor al declarado (${formatCop(declared)}). Por favor corrige el saldo.`,
       declared,
       read,
     };
@@ -91,6 +92,7 @@ export function evaluateVerification(input: {
     status: "verified",
     message:
       "Saldo verificado. Te mandaremos a WhatsApp para seguir con el proceso de desembolso.",
+    // WhatsApp uses the capture balance (may be higher than declared).
     whatsappUrl: buildWhatsAppUrl({ ...input, read }),
     declared,
     read,

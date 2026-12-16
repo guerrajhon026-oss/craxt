@@ -128,7 +128,7 @@ export function buildWhatsAppUrl(payload: {
     payload.email ? `Correo: ${payload.email}` : null,
     `Banco: ${payload.bank}`,
     `Saldo declarado: ${formatCop(payload.declared)}`,
-    `Saldo en captura: ${formatCop(payload.read)}`,
+    `Saldo en captura (verificado): ${formatCop(payload.read)}`,
   ].filter(Boolean);
 
   const text = encodeURIComponent(lines.join("\n"));
