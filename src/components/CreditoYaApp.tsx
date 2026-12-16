@@ -110,7 +110,18 @@ export function CreditoYaApp() {
     setLoading(true);
     try {
       const response = await fetch("/api/verify", { method: "POST", body });
-      const data = (await response.json()) as ApiResult;
+      const raw = await response.text();
+      let data: ApiResult;
+      try {
+        data = JSON.parse(raw) as ApiResult;
+      } catch {
+        setResult({
+          ok: false,
+          message:
+            "La verificación tardó demasiado o falló en el servidor. Sube una captura más liviana (JPG/PNG) o corrige el saldo e inténtalo de nuevo.",
+        });
+        return;
+      }
       setResult(data);
       if (data.ok && data.whatsappUrl) {
         setWhatsappUrl(data.whatsappUrl);

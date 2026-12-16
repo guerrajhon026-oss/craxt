@@ -1,4 +1,6 @@
-import Tesseract from "tesseract.js";
+import path from "path";
+import { createWorker } from "tesseract.js";
+import sharp from "sharp";
 import { parseCopAmount } from "./money";
 
 const AMOUNT_CANDIDATE =
@@ -17,7 +19,7 @@ export function extractBalanceFromText(text: string): {
   const lower = normalized.toLowerCase();
 
   const labelMatch = lower.match(
-    /(?:saldo(?:\s+(?:disponible|actual|en\s+cuenta))?|disponible|available\s+balance|balance)[^\d$]{0,40}((?:\$|cop)?\s*[\d.\s,]{3,})/i,
+    /(?:saldo(?:\s+(?:disponible|actual|en\s+cuenta))?|disponible|available\s+balance|balance|cuenta)[^\d$]{0,48}((?:\$|cop)?\s*[\d.\s,]{3,})/i,
   );
 
   if (labelMatch?.[1]) {
@@ -40,12 +42,27 @@ export function extractBalanceFromText(text: string): {
     return { amount: null, source: "none", rawText: normalized };
   }
 
-  // Prefer mid-range balances over tiny or huge OCR noise
   const sorted = [...candidates].sort((a, b) => b - a);
   const preferred =
     sorted.find((n) => n >= 50_000 && n <= 50_000_000) ?? sorted[0];
 
   return { amount: preferred, source: "largest", rawText: normalized };
+}
+
+async function preprocessForOcr(buffer: Buffer): Promise<Buffer> {
+  return sharp(buffer)
+    .rotate()
+    .grayscale()
+    .normalize()
+    .resize({
+      width: 1400,
+      height: 1400,
+      fit: "inside",
+      withoutEnlargement: false,
+    })
+    .sharpen()
+    .png()
+    .toBuffer();
 }
 
 export async function readBalanceFromImage(
@@ -56,25 +73,44 @@ export async function readBalanceFromImage(
   ocrConfidence: number;
   rawText: string;
   engine: "tesseract" | "mock";
+  error?: string;
 }> {
+  let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
   try {
-    const result = await Tesseract.recognize(buffer, "spa+eng", {
+    const processed = await preprocessForOcr(buffer);
+    const langPath = path.join(process.cwd(), "tessdata");
+
+    worker = await createWorker("eng", 1, {
+      langPath,
+      cachePath: "/tmp/tesseract-cache",
+      gzip: false,
       logger: () => undefined,
     });
+
+    const result = await worker.recognize(processed);
     const extracted = extractBalanceFromText(result.data.text || "");
     return {
       ...extracted,
       ocrConfidence: result.data.confidence ?? 0,
       engine: "tesseract",
     };
-  } catch {
-    // Labeled mock path: if OCR runtime fails, do not invent a balance.
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "ocr_failed";
     return {
       amount: null,
       source: "none",
       ocrConfidence: 0,
       rawText: "",
       engine: "mock",
+      error: message,
     };
+  } finally {
+    if (worker) {
+      try {
+        await worker.terminate();
+      } catch {
+        // ignore terminate errors
+      }
+    }
   }
 }

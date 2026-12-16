@@ -1,22 +1,51 @@
 import { NextResponse } from "next/server";
 import { parseCopAmount } from "@/lib/money";
 import { readBalanceFromImage } from "@/lib/ocr";
+import { readUploadBuffer } from "@/lib/upload";
 import { evaluateVerification } from "@/lib/verify";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const MAX_BYTES = 6 * 1024 * 1024;
-const ALLOWED_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+// Simple per-IP throttle to reduce OCR abuse on the public route.
+const hits = new Map<string, { count: number; resetAt: number }>();
+const WINDOW_MS = 60_000;
+const MAX_HITS = 8;
+
+function rateLimit(ip: string): boolean {
+  const now = Date.now();
+  const row = hits.get(ip);
+  if (!row || row.resetAt < now) {
+    hits.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return true;
+  }
+  if (row.count >= MAX_HITS) return false;
+  row.count += 1;
+  return true;
+}
 
 export async function POST(request: Request) {
   try {
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+
+    if (!rateLimit(ip)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          status: "unreadable",
+          message:
+            "Demasiados intentos. Espera un minuto e inténtalo de nuevo, o corrige el saldo.",
+          declared: null,
+          read: null,
+        },
+        { status: 429 },
+      );
+    }
+
     const form = await request.formData();
     const bank = String(form.get("bank") || "").trim();
     const name = String(form.get("name") || "").trim() || undefined;
@@ -29,7 +58,6 @@ export async function POST(request: Request) {
     const daysRaw = String(form.get("days") || "");
     const totalRaw = String(form.get("total") || "");
     const declaredRaw = String(form.get("declared") || "");
-    const file = form.get("capture");
 
     if (!bank) {
       return NextResponse.json(
@@ -53,42 +81,13 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!(file instanceof File)) {
+    const upload = await readUploadBuffer(form.get("capture"));
+    if (!upload.ok) {
       return NextResponse.json(
         {
           ok: false,
           status: "unreadable",
-          message:
-            "Sube una captura del saldo. Si ya la subiste, inténtalo de nuevo o corrige el saldo.",
-          declared,
-          read: null,
-        },
-        { status: 400 },
-      );
-    }
-
-    if (file.size <= 0 || file.size > MAX_BYTES) {
-      return NextResponse.json(
-        {
-          ok: false,
-          status: "unreadable",
-          message:
-            "La captura es inválida o demasiado pesada (máx. 6 MB). Sube otra o corrige el saldo.",
-          declared,
-          read: null,
-        },
-        { status: 400 },
-      );
-    }
-
-    const type = (file.type || "").toLowerCase();
-    if (!type || !ALLOWED_TYPES.has(type)) {
-      return NextResponse.json(
-        {
-          ok: false,
-          status: "unreadable",
-          message:
-            "Formato no soportado. Usa JPG o PNG de tu captura, o corrige el saldo.",
+          message: upload.message,
           declared,
           read: null,
         },
@@ -101,8 +100,7 @@ export async function POST(request: Request) {
     const daysParsed = Number.parseInt(daysRaw, 10);
     const days = Number.isFinite(daysParsed) ? daysParsed : undefined;
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const ocr = await readBalanceFromImage(buffer);
+    const ocr = await readBalanceFromImage(upload.buffer);
     const outcome = evaluateVerification({
       bank,
       declared,
@@ -123,6 +121,8 @@ export async function POST(request: Request) {
         engine: ocr.engine,
         confidence: ocr.ocrConfidence,
         source: ocr.source,
+        // Help debug production failures without leaking image bytes.
+        failed: ocr.engine === "mock",
       },
     });
   } catch {
