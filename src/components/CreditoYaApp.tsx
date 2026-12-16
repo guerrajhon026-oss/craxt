@@ -518,9 +518,11 @@ export function CreditoYaApp() {
               <span>Monto solicitado</span>
               <strong>{formatCop(amount)}</strong>
             </div>
-            <div>
+            <div className="full">
               <span>Estado</span>
-              <strong className="ok">En revisión</strong>
+              <strong className="ok">
+                seguir a WhatsApp para continuar con el desembolso
+              </strong>
             </div>
           </div>
           {whatsappUrl ? (
