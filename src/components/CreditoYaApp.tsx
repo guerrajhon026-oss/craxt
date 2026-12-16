@@ -424,6 +424,9 @@ export function CreditoYaApp() {
                   Debes tener mínimo {formatCop(MIN_BALANCE_COP)} en una cuenta
                   activa para el desembolso.
                 </small>
+                <small className="cy-saldo-tip">
+                  Entre más saldo tengas en tu cuenta, mayor es tu cupo.
+                </small>
               </label>
             </div>
             <p className="cy-privacy">
@@ -472,6 +475,9 @@ export function CreditoYaApp() {
                   setResult(null);
                 }}
               />
+              <small className="cy-saldo-tip">
+                Entre más saldo tengas en tu cuenta, mayor es tu cupo.
+              </small>
             </label>
 
             <div className="full">

@@ -484,8 +484,16 @@ select {
   box-shadow: 0 0 0 4px rgba(61, 255, 106, 0.28);
 }
 
-.cy-grid small {
+.cy-grid small,
+.cy-form small {
   color: var(--muted);
+}
+
+.cy-saldo-tip {
+  display: block;
+  margin-top: 2px;
+  font-weight: 650;
+  color: #0f5d28;
 }
 
 .cy-upload {
