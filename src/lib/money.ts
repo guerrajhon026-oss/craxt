@@ -3,35 +3,40 @@ export const MATCH_TOLERANCE = 0.01; // ±1%
 export const WHATSAPP_NUMBER = "573113008462";
 
 /**
- * Parse Colombian / Nequi-style money strings into integer COP (pesos).
+ * Parse Colombian bank money strings into integer COP (whole pesos).
  *
- * Handles:
- * - CO:        100.000,00  /  $ 100.000,00
- * - Nequi odd: 100,000,00  /  $ 100,000,00  (comma thousands + comma decimals)
- * - US-ish:    100,000.00
- * - plain:     100000 / 50.000 / 50,000
+ * Supported shapes (and OCR variants):
+ * - CO:     100.000,00 | $ 1.250.500,50 | 50.000
+ * - Nequi:  100,000,00 (comma thousands + comma decimals)
+ * - US:     100,000.00 | 50,000
+ * - spaces: 100 000,00 | 100 000
+ * - plain:  100000
+ * - OCR:    100.000.00 (last 2-digit group as decimals)
  */
 export function parseCopAmount(raw: string): number | null {
   let cleaned = raw
     .replace(/\u00a0/g, " ")
-    .replace(/\s/g, "")
     .replace(/\$/g, "")
     .replace(/cop/gi, "")
-    .replace(/pesos?/gi, "");
+    .replace(/pesos?/gi, "")
+    .replace(/['`´]/g, "")
+    .trim();
 
   if (!cleaned) return null;
 
-  // Keep only digits and separators.
+  // Normalize thin spaces used as thousand separators.
+  cleaned = cleaned.replace(/(\d)\s+(?=\d{3}(\D|$))/g, "$1");
+  cleaned = cleaned.replace(/\s/g, "");
   cleaned = cleaned.replace(/[^\d.,]/g, "");
   if (!cleaned || !/\d/.test(cleaned)) return null;
 
   let normalized = cleaned;
 
-  // Nequi large: 100,000,00  (groups of 3 with commas + last ,DD decimals)
+  // Nequi: 100,000,00
   if (/^\d{1,3}(,\d{3})+,\d{2}$/.test(normalized)) {
     normalized = normalized.replace(/,\d{2}$/, "").replace(/,/g, "");
   }
-  // CO classic: 100.000,00 or 1.250.500,50
+  // CO: 100.000,00 / 1.250.500,5
   else if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(normalized)) {
     normalized = normalized.replace(/\./g, "").replace(/,\d{1,2}$/, "");
   }
@@ -39,19 +44,24 @@ export function parseCopAmount(raw: string): number | null {
   else if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(normalized)) {
     normalized = normalized.replace(/,/g, "").replace(/\.\d{1,2}$/, "");
   }
-  // Only decimals: 100000,00 or 100000.00
+  // OCR mix: 100.000.00 (dots only, last group 2 digits → decimals)
+  else if (/^\d{1,3}(\.\d{3})+\.\d{2}$/.test(normalized)) {
+    normalized = normalized.replace(/\.\d{2}$/, "").replace(/\./g, "");
+  }
+  // Decimals only: 250000,00 / 250000.00
   else if (/^\d+[.,]\d{1,2}$/.test(normalized)) {
     normalized = normalized.replace(/[.,]\d{1,2}$/, "");
   }
-  // Thousands only with dots: 50.000 / 1.250.000
+  // Thousands dots only: 50.000
   else if (/^\d{1,3}(\.\d{3})+$/.test(normalized)) {
     normalized = normalized.replace(/\./g, "");
   }
-  // Thousands only with commas: 50,000 / 1,250,000
+  // Thousands commas only: 50,000
   else if (/^\d{1,3}(,\d{3})+$/.test(normalized)) {
     normalized = normalized.replace(/,/g, "");
   }
-  // Fallback: strip separators (last resort)
+  // Ambiguous single separator with 3 fraction digits → thousands (50.000 style already covered;
+  // 100,000 covered). If 1–2 digits after separator, treat as decimals (covered above).
   else {
     normalized = normalized.replace(/[^\d]/g, "");
   }
