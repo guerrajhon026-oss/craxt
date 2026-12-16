@@ -451,6 +451,10 @@ export function CreditoYaApp() {
             ≥ {formatCop(MIN_BALANCE_COP)} te mandamos a WhatsApp para el
             desembolso.
           </p>
+          <p className="cy-trust">
+            Esta verificación es solo para confirmar que tu cuenta está activa y
+            tiene movimiento. No te pedimos dinero ni transferencias.
+          </p>
 
           <form className="cy-form" onSubmit={onVerify}>
             <label className="full">

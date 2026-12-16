@@ -132,6 +132,18 @@ select {
   line-height: 1.5;
 }
 
+.cy-trust {
+  margin: 0 0 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lime) 14%, white);
+  border: 1px solid color-mix(in srgb, var(--lime-deep) 35%, #ccc);
+  color: #1a3d22;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
 .cy-pills {
   display: flex;
   flex-wrap: wrap;
