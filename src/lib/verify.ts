@@ -27,9 +27,15 @@ export function evaluateVerification(input: {
   declared: number;
   read: number | null;
   name?: string;
+  lastName?: string;
   phone?: string;
+  documentId?: string;
+  email?: string;
+  amount?: number;
+  days?: number;
+  total?: number;
 }): VerifyOutcome {
-  const { bank, declared, read, name, phone } = input;
+  const { declared, read } = input;
 
   if (read === null) {
     return {
@@ -67,7 +73,7 @@ export function evaluateVerification(input: {
     status: "verified",
     message:
       "Saldo verificado. Te mandaremos a WhatsApp para seguir con el proceso de desembolso.",
-    whatsappUrl: buildWhatsAppUrl({ bank, declared, read, name, phone }),
+    whatsappUrl: buildWhatsAppUrl({ ...input, read }),
     declared,
     read,
   };

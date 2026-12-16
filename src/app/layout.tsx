@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope, Space_Grotesk } from "next/font/google";
+import { Manrope, Outfit } from "next/font/google";
 import "./globals.css";
 
 const body = Manrope({
@@ -8,16 +8,16 @@ const body = Manrope({
   weight: ["400", "600", "700", "800"],
 });
 
-const display = Space_Grotesk({
+const display = Outfit({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["500", "700"],
+  weight: ["600", "700", "800"],
 });
 
 export const metadata: Metadata = {
-  title: "Credito Ya — Verifica tu saldo",
+  title: "Credito Ya — Crédito digital en Colombia",
   description:
-    "Verifica el saldo de tu cuenta con captura. Solo solicitudes con saldo mínimo $50.000 continúan a WhatsApp.",
+    "Solicita tu crédito, verifica el saldo con captura y continúa a WhatsApp si cumple el mínimo de $50.000.",
 };
 
 export default function RootLayout({

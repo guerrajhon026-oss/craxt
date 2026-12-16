@@ -12,7 +12,6 @@ export function parseCopAmount(raw: string): number | null {
 
   if (!cleaned) return null;
 
-  // 100.000,50 or 100,000.50 → drop decimals for COP whole pesos
   let normalized = cleaned;
   if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(normalized)) {
     normalized = normalized.replace(/\./g, "").replace(/,.*/, "");
@@ -49,12 +48,24 @@ export function buildWhatsAppUrl(payload: {
   declared: number;
   read: number;
   name?: string;
+  lastName?: string;
   phone?: string;
+  documentId?: string;
+  email?: string;
+  amount?: number;
+  days?: number;
+  total?: number;
 }): string {
+  const fullName = [payload.name, payload.lastName].filter(Boolean).join(" ");
   const lines = [
     "Hola Credito Ya, mi saldo fue verificado y quiero continuar el desembolso.",
-    payload.name ? `Nombre: ${payload.name}` : null,
+    payload.amount != null ? `Monto: ${formatCop(payload.amount)}` : null,
+    payload.days != null ? `Plazo: ${payload.days} días` : null,
+    payload.total != null ? `Total a pagar: ${formatCop(payload.total)}` : null,
+    fullName ? `Nombre: ${fullName}` : null,
+    payload.documentId ? `Cédula: ${payload.documentId}` : null,
     payload.phone ? `Celular: ${payload.phone}` : null,
+    payload.email ? `Correo: ${payload.email}` : null,
     `Banco: ${payload.bank}`,
     `Saldo declarado: ${formatCop(payload.declared)}`,
     `Saldo en captura: ${formatCop(payload.read)}`,

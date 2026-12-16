@@ -20,7 +20,14 @@ export async function POST(request: Request) {
     const form = await request.formData();
     const bank = String(form.get("bank") || "").trim();
     const name = String(form.get("name") || "").trim() || undefined;
+    const lastName = String(form.get("lastName") || "").trim() || undefined;
     const phone = String(form.get("phone") || "").trim() || undefined;
+    const documentId =
+      String(form.get("documentId") || "").trim() || undefined;
+    const email = String(form.get("email") || "").trim() || undefined;
+    const amountRaw = String(form.get("amount") || "");
+    const daysRaw = String(form.get("days") || "");
+    const totalRaw = String(form.get("total") || "");
     const declaredRaw = String(form.get("declared") || "");
     const file = form.get("capture");
 
@@ -75,7 +82,7 @@ export async function POST(request: Request) {
     }
 
     const type = (file.type || "").toLowerCase();
-    if (type && !ALLOWED_TYPES.has(type)) {
+    if (!type || !ALLOWED_TYPES.has(type)) {
       return NextResponse.json(
         {
           ok: false,
@@ -89,6 +96,11 @@ export async function POST(request: Request) {
       );
     }
 
+    const amount = parseCopAmount(amountRaw) ?? undefined;
+    const total = parseCopAmount(totalRaw) ?? undefined;
+    const daysParsed = Number.parseInt(daysRaw, 10);
+    const days = Number.isFinite(daysParsed) ? daysParsed : undefined;
+
     const buffer = Buffer.from(await file.arrayBuffer());
     const ocr = await readBalanceFromImage(buffer);
     const outcome = evaluateVerification({
@@ -96,7 +108,13 @@ export async function POST(request: Request) {
       declared,
       read: ocr.amount,
       name,
+      lastName,
       phone,
+      documentId,
+      email,
+      amount,
+      days,
+      total,
     });
 
     return NextResponse.json({

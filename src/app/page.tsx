@@ -1,9 +1,5 @@
-import { VerifyForm } from "@/components/VerifyForm";
+import { CreditoYaApp } from "@/components/CreditoYaApp";
 
 export default function Home() {
-  return (
-    <main className="verify-page">
-      <VerifyForm />
-    </main>
-  );
+  return <CreditoYaApp />;
 }
