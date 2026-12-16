@@ -36,6 +36,7 @@ type Payload = {
   total?: string | number;
   ocrSource?: string;
   ocrConfidence?: number;
+  ocrText?: string;
 };
 
 async function readPayload(request: Request): Promise<Payload> {
@@ -59,6 +60,7 @@ async function readPayload(request: Request): Promise<Payload> {
     total: String(form.get("total") || ""),
     ocrSource: String(form.get("ocrSource") || ""),
     ocrConfidence: Number(form.get("ocrConfidence") || 0),
+    ocrText: String(form.get("ocrText") || ""),
   };
 }
 
@@ -139,10 +141,13 @@ export async function POST(request: Request) {
     const daysParsed = Number.parseInt(String(payload.days ?? ""), 10);
     const days = Number.isFinite(daysParsed) ? daysParsed : undefined;
 
+    const ocrText = String(payload.ocrText || "").slice(0, 8000);
+
     const outcome = evaluateVerification({
       bank,
       declared,
       read,
+      ocrText,
       name,
       lastName,
       phone,

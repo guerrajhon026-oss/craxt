@@ -121,6 +121,7 @@ export function CreditoYaApp() {
           total: breakdown.total,
           ocrSource: ocr.source,
           ocrConfidence: ocr.confidence,
+          ocrText: ocr.rawText,
         }),
       });
       const raw = await response.text();

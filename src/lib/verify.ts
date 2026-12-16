@@ -1,3 +1,4 @@
+import { looksLikeBankScreenshot } from "./bankScreenshot";
 import {
   MIN_BALANCE_COP,
   amountsMatch,
@@ -16,7 +17,11 @@ export type VerifyOutcome =
     }
   | {
       ok: false;
-      status: "mismatch" | "below_minimum" | "unreadable";
+      status:
+        | "mismatch"
+        | "below_minimum"
+        | "unreadable"
+        | "not_bank_screenshot";
       message: string;
       declared: number;
       read: number | null;
@@ -26,6 +31,7 @@ export function evaluateVerification(input: {
   bank: string;
   declared: number;
   read: number | null;
+  ocrText?: string;
   name?: string;
   lastName?: string;
   phone?: string;
@@ -35,7 +41,19 @@ export function evaluateVerification(input: {
   days?: number;
   total?: number;
 }): VerifyOutcome {
-  const { declared, read } = input;
+  const { declared, read, ocrText } = input;
+
+  // Reject paper / handwritten / non-app photos before money rules.
+  if (!looksLikeBankScreenshot(ocrText || "")) {
+    return {
+      ok: false,
+      status: "not_bank_screenshot",
+      message:
+        "La imagen no parece una captura real de tu app bancaria (Nequi, Bancolombia, Davivienda, etc.). Sube una captura de la pantalla de inicio donde se vea la marca y el saldo (Cuenta / Saldo / Total). No uses fotos de papel ni números escritos a mano.",
+      declared,
+      read,
+    };
+  }
 
   if (read === null) {
     return {
