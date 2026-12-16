@@ -94,22 +94,30 @@ export function CreditoYaApp() {
       return;
     }
 
-    const body = new FormData();
-    body.set("bank", bank);
-    body.set("declared", declared);
-    body.set("name", firstName);
-    body.set("lastName", lastName);
-    body.set("phone", phone);
-    body.set("documentId", documentId);
-    body.set("email", email);
-    body.set("amount", String(amount));
-    body.set("days", String(days));
-    body.set("total", String(breakdown.total));
-    body.set("capture", file);
-
     setLoading(true);
     try {
-      const response = await fetch("/api/verify", { method: "POST", body });
+      const { readBalanceInBrowser } = await import("@/lib/clientOcr");
+      const ocr = await readBalanceInBrowser(file);
+
+      const response = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bank,
+          declared,
+          read: ocr.amount,
+          name: firstName,
+          lastName,
+          phone,
+          documentId,
+          email,
+          amount,
+          days,
+          total: breakdown.total,
+          ocrSource: ocr.source,
+          ocrConfidence: ocr.confidence,
+        }),
+      });
       const raw = await response.text();
       let data: ApiResult;
       try {
@@ -118,7 +126,7 @@ export function CreditoYaApp() {
         setResult({
           ok: false,
           message:
-            "La verificación tardó demasiado o falló en el servidor. Sube una captura más liviana (JPG/PNG) o corrige el saldo e inténtalo de nuevo.",
+            "No pudimos completar la verificación. Corrige el saldo e inténtalo de nuevo.",
         });
         return;
       }
@@ -134,7 +142,7 @@ export function CreditoYaApp() {
       setResult({
         ok: false,
         message:
-          "No pudimos verificar ahora. Por favor corrige el saldo e inténtalo de nuevo.",
+          "No pudimos leer la captura. Usa JPG/PNG claros o corrige el saldo e inténtalo de nuevo.",
       });
     } finally {
       setLoading(false);
