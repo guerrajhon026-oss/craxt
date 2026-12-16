@@ -40,6 +40,9 @@ type ApiResult = {
   whatsappUrl?: string;
 };
 
+const CUPO_TIP =
+  "Entre más saldo tengas en tu cuenta, más cupo puedes tener.";
+
 export function CreditoYaApp() {
   const [step, setStep] = useState<Step>("landing");
   const [amount, setAmount] = useState(DEFAULT_AMOUNT);
@@ -174,6 +177,7 @@ export function CreditoYaApp() {
           <a href="#como-funciona">Cómo funciona</a>
         </nav>
       </header>
+      <p className="cy-cupo-banner">{CUPO_TIP}</p>
 
       {step === "landing" ? (
         <>
@@ -187,6 +191,7 @@ export function CreditoYaApp() {
                 Define el monto y el plazo, completa tus datos y envía tu
                 solicitud. Evaluación ágil, 100% digital.
               </p>
+              <p className="cy-saldo-tip cy-cupo-hero">{CUPO_TIP}</p>
               <div className="cy-pills">
                 <span>Evaluación ágil</span>
                 <span>100% digital</span>
@@ -424,9 +429,7 @@ export function CreditoYaApp() {
                   Debes tener mínimo {formatCop(MIN_BALANCE_COP)} en una cuenta
                   activa para el desembolso.
                 </small>
-                <small className="cy-saldo-tip">
-                  Entre más saldo tengas en tu cuenta, mayor es tu cupo.
-                </small>
+                <small className="cy-saldo-tip">{CUPO_TIP}</small>
               </label>
             </div>
             <p className="cy-privacy">
@@ -475,9 +478,7 @@ export function CreditoYaApp() {
                   setResult(null);
                 }}
               />
-              <small className="cy-saldo-tip">
-                Entre más saldo tengas en tu cuenta, mayor es tu cupo.
-              </small>
+              <small className="cy-saldo-tip">{CUPO_TIP}</small>
             </label>
 
             <div className="full">
