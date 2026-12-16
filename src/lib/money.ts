@@ -79,6 +79,23 @@ export function formatCop(value: number): string {
   }).format(value);
 }
 
+/** Digits only (internal numeric string). */
+export function digitsOnly(raw: string): string {
+  return raw.replace(/\D/g, "");
+}
+
+/**
+ * Live input mask: 100000 → "100.000" (CO thousand dots, no decimals).
+ * Returns empty string if there are no digits yet.
+ */
+export function formatCopThousandsInput(raw: string): string {
+  const digits = digitsOnly(raw);
+  if (!digits) return "";
+  // Avoid leading zeros clutter (keep a single 0).
+  const normalized = digits.replace(/^0+(?=\d)/, "");
+  return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 export function amountsMatch(declared: number, read: number): boolean {
   if (declared <= 0 || read <= 0) return false;
   const delta = Math.abs(declared - read);

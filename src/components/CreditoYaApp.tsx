@@ -12,7 +12,12 @@ import {
   MIN_DAYS,
   computeBreakdown,
 } from "@/lib/calc";
-import { formatCop, MIN_BALANCE_COP } from "@/lib/money";
+import {
+  digitsOnly,
+  formatCop,
+  formatCopThousandsInput,
+  MIN_BALANCE_COP,
+} from "@/lib/money";
 
 const BANKS = [
   "Bancolombia",
@@ -104,7 +109,7 @@ export function CreditoYaApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           bank,
-          declared,
+          declared: digitsOnly(declared),
           read: ocr.amount,
           name: firstName,
           lastName,
@@ -406,9 +411,11 @@ export function CreditoYaApp() {
                 <input
                   required
                   inputMode="numeric"
-                  placeholder="$ 50.000"
+                  placeholder="50.000"
                   value={declared}
-                  onChange={(e) => setDeclared(e.target.value)}
+                  onChange={(e) =>
+                    setDeclared(formatCopThousandsInput(e.target.value))
+                  }
                 />
                 <small>
                   Debes tener mínimo {formatCop(MIN_BALANCE_COP)} en una cuenta
@@ -450,9 +457,10 @@ export function CreditoYaApp() {
               <input
                 required
                 inputMode="numeric"
+                placeholder="50.000"
                 value={declared}
                 onChange={(e) => {
-                  setDeclared(e.target.value);
+                  setDeclared(formatCopThousandsInput(e.target.value));
                   setResult(null);
                 }}
               />
