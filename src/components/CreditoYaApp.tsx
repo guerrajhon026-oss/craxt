@@ -160,13 +160,14 @@ export function CreditoYaApp() {
       <header className="cy-header">
         <Image
           src="/credito-ya-logo.png"
-          alt="Credito Ya"
+          alt="CREDITO YA"
           width={220}
-          height={72}
+          height={54}
           priority
+          unoptimized
           className="cy-logo"
         />
-        <nav className="cy-nav">
+        <nav className="cy-nav" aria-label="Principal">
           <button type="button" onClick={() => setStep("landing")}>
             Solicitar
           </button>

@@ -63,21 +63,24 @@ select {
 
 .cy-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   margin-bottom: 28px;
 }
 
 .cy-logo {
-  width: min(200px, 52vw);
+  width: min(220px, 58vw);
   height: auto;
+  display: block;
+  background: transparent;
 }
 
 .cy-nav {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   align-items: center;
+  padding-left: 2px;
 }
 
 .cy-nav a,
@@ -603,10 +606,5 @@ select {
   .cy-grid,
   .cy-summary {
     grid-template-columns: 1fr;
-  }
-
-  .cy-header {
-    flex-direction: column;
-    align-items: flex-start;
   }
 }
