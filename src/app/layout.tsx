@@ -17,7 +17,7 @@ const display = Space_Grotesk({
 export const metadata: Metadata = {
   title: "Credito Ya — Verifica tu saldo",
   description:
-    "Verifica el saldo de tu cuenta con captura. Solo solicitudes con saldo mínimo $100.000 continúan a WhatsApp.",
+    "Verifica el saldo de tu cuenta con captura. Solo solicitudes con saldo mínimo $50.000 continúan a WhatsApp.",
 };
 
 export default function RootLayout({

@@ -138,7 +138,7 @@ export function VerifyForm() {
           <input
             type="text"
             inputMode="numeric"
-            placeholder="$ 100.000"
+            placeholder="$ 50.000"
             value={declared}
             onChange={(e) => {
               setDeclared(e.target.value);

@@ -1,4 +1,4 @@
-export const MIN_BALANCE_COP = 100_000;
+export const MIN_BALANCE_COP = 50_000;
 export const MATCH_TOLERANCE = 0.01; // ±1%
 export const WHATSAPP_NUMBER = "573113008462";
 
