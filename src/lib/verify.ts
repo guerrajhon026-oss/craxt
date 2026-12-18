@@ -7,6 +7,7 @@ import {
   MIN_BALANCE_COP,
   buildWhatsAppUrl,
   formatCop,
+  isSafeWhatsAppUrl,
 } from "./money";
 
 export type VerifyOutcome =
@@ -104,13 +105,24 @@ export function evaluateVerification(input: {
     };
   }
 
+  const whatsappUrl = buildWhatsAppUrl();
+  if (!isSafeWhatsAppUrl(whatsappUrl)) {
+    return {
+      ok: false,
+      status: "unreadable",
+      message:
+        "No pudimos preparar el enlace de WhatsApp. Inténtalo de nuevo en un momento.",
+      declared,
+      read,
+    };
+  }
+
   return {
     ok: true,
     status: "verified",
     message:
       "Saldo verificado. Te mandaremos a WhatsApp para seguir con el proceso de desembolso.",
-    // WhatsApp uses the capture balance (may be higher than declared).
-    whatsappUrl: buildWhatsAppUrl({ ...input, read }),
+    whatsappUrl,
     declared,
     read,
   };

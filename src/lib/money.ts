@@ -95,10 +95,20 @@ export function formatCopThousandsInput(raw: string): string {
   return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
-export function buildWhatsAppUrl(payload: {
-  bank: string;
-  declared: number;
-  read: number;
+function shortRef(): string {
+  const n = Math.floor(Math.random() * 1_000_000);
+  return `CY-${String(n).padStart(6, "0")}`;
+}
+
+/**
+ * WhatsApp deep link with NO personal data in the query string
+ * (avoids leaking cédula/phone/email/balances via URL logs/history).
+ * The applicant shares identity in the chat itself.
+ */
+export function buildWhatsAppUrl(_payload?: {
+  bank?: string;
+  declared?: number;
+  read?: number;
   name?: string;
   lastName?: string;
   phone?: string;
@@ -108,28 +118,30 @@ export function buildWhatsAppUrl(payload: {
   days?: number;
   total?: number;
 }): string {
-  const fullName = [payload.name, payload.lastName].filter(Boolean).join(" ");
   const lines = [
     "Hola Credito Ya, completé la verificación de saldo y deseo continuar con el desembolso.",
-    "",
-    "— Datos de la solicitud —",
-    payload.amount != null ? `Monto solicitado: ${formatCop(payload.amount)}` : null,
-    payload.days != null ? `Plazo: ${payload.days} días` : null,
-    payload.total != null ? `Total a pagar: ${formatCop(payload.total)}` : null,
-    "",
-    "— Datos del solicitante —",
-    fullName ? `Nombre: ${fullName}` : null,
-    payload.documentId ? `Cédula: ${payload.documentId}` : null,
-    payload.phone ? `Celular: ${payload.phone}` : null,
-    payload.email ? `Correo: ${payload.email}` : null,
-    `Banco de desembolso: ${payload.bank}`,
-    "",
-    "— Verificación de saldo —",
-    `Saldo declarado: ${formatCop(payload.declared)}`,
-    `Saldo leído en captura: ${formatCop(payload.read)}`,
-    "Estado: verificado automáticamente",
-  ].filter((line) => line !== null);
-
+    "Saldo verificado: cumple el mínimo de $50.000 COP.",
+    `Referencia: ${shortRef()}`,
+  ];
   const text = encodeURIComponent(lines.join("\n"));
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
+}
+
+/** Only allow our official wa.me number (blocks javascript:/open redirects). */
+export function isSafeWhatsAppUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.hostname !== "wa.me") return false;
+    if (parsed.username || parsed.password) return false;
+    const path = parsed.pathname.replace(/\/$/, "") || "/";
+    if (path !== `/${WHATSAPP_NUMBER}`) return false;
+    // Only the prefilled text query is allowed.
+    for (const key of parsed.searchParams.keys()) {
+      if (key !== "text") return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }

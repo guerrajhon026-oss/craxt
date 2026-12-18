@@ -11,7 +11,8 @@ Sitio de solicitud y verificación de saldo para **Credito Ya** (Colombia).
 | Saldo mínimo en captura | **$50.000 COP** |
 | Captura vs declarado | La captura debe ser **≥** al saldo declarado (puede ser mayor) |
 | Canal de continuación | WhatsApp **+57 323 894 6374** |
-| Captura aceptada | Screenshot directo de la app bancaria (JPG/PNG/WEBP, máx. 3 MB) |
+| Captura aceptada | Screenshot directo de la app bancaria (JPG/PNG/WEBP, máx. 2 MB) |
+| WhatsApp | **Solo** si la captura verifica saldo ≥ $50.000 (y ≥ declarado) |
 
 Si la captura no se lee, es menor al mínimo, es menor al declarado, no parece de una app bancaria, o parece editada / foto de pantalla → se muestra alerta y **no** se abre WhatsApp.
 

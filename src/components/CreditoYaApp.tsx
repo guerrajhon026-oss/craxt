@@ -16,6 +16,7 @@ import {
   digitsOnly,
   formatCop,
   formatCopThousandsInput,
+  isSafeWhatsAppUrl,
   MIN_BALANCE_COP,
 } from "@/lib/money";
 
@@ -143,12 +144,22 @@ export function CreditoYaApp() {
         return;
       }
       setResult(data);
-      if (data.ok && data.whatsappUrl) {
-        setWhatsappUrl(data.whatsappUrl);
+      const safeWa =
+        data.ok && data.whatsappUrl && isSafeWhatsAppUrl(data.whatsappUrl)
+          ? data.whatsappUrl
+          : null;
+      if (data.ok && safeWa) {
+        setWhatsappUrl(safeWa);
         setStep("received");
         window.setTimeout(() => {
-          window.location.href = data.whatsappUrl!;
+          window.location.assign(safeWa);
         }, 1800);
+      } else if (data.ok && !safeWa) {
+        setResult({
+          ok: false,
+          message:
+            "Saldo verificado, pero el enlace de WhatsApp no es válido. Inténtalo de nuevo.",
+        });
       }
     } catch {
       setResult({
@@ -532,7 +543,7 @@ export function CreditoYaApp() {
                 />
               ) : null}
               <small>
-                Formatos: JPG, PNG o WEBP · máximo 3 MB · verificación en
+                Formatos: JPG, PNG o WEBP · máximo 2 MB · verificación en
                 servidor
               </small>
             </div>

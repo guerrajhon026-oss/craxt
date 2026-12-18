@@ -5,31 +5,43 @@ import {
 } from "@/lib/imageAuthenticity";
 import { isAllowedImageMime, sniffImageKind } from "@/lib/imageSniff";
 import { parseCopAmount } from "@/lib/money";
-import { readBalanceFromImage } from "@/lib/serverOcr";
+import { OcrBusyError, readBalanceFromImage } from "@/lib/serverOcr";
 import { evaluateVerification } from "@/lib/verify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-/** Bound OCR work; do not leave the route open for a full minute. */
-export const maxDuration = 30;
+/** Bound OCR work tightly under load. */
+export const maxDuration = 20;
 
-const MAX_UPLOAD_BYTES = 3 * 1024 * 1024; // 3 MB — enough for a phone screenshot
-const MAX_CONTENT_LENGTH = MAX_UPLOAD_BYTES + 512 * 1024; // form overhead
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB — enough for a phone screenshot
+const MAX_CONTENT_LENGTH = MAX_UPLOAD_BYTES + 256 * 1024; // form overhead
 
 const hits = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 60_000;
-/** OCR is expensive — keep this low. */
-const MAX_HITS = 4;
+/** OCR is expensive — keep per-IP low. */
+const MAX_HITS = 2;
+
+/** Global OCR starts per minute on this instance (beyond per-IP). */
+const globalHits = { count: 0, resetAt: 0 };
+const GLOBAL_MAX_HITS = 12;
 
 function rateLimit(ip: string): boolean {
   const now = Date.now();
+  if (!globalHits.resetAt || globalHits.resetAt < now) {
+    globalHits.count = 0;
+    globalHits.resetAt = now + WINDOW_MS;
+  }
+  if (globalHits.count >= GLOBAL_MAX_HITS) return false;
+
   const row = hits.get(ip);
   if (!row || row.resetAt < now) {
     hits.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    globalHits.count += 1;
     return true;
   }
   if (row.count >= MAX_HITS) return false;
   row.count += 1;
+  globalHits.count += 1;
   return true;
 }
 
@@ -94,7 +106,7 @@ export async function POST(request: Request) {
     );
     if (Number.isFinite(contentLength) && contentLength > MAX_CONTENT_LENGTH) {
       return unreadable(
-        "La imagen es demasiado pesada (máx. 3 MB). Sube una captura más liviana.",
+        "La imagen es demasiado pesada (máx. 2 MB). Sube una captura más liviana.",
       );
     }
 
@@ -131,7 +143,7 @@ export async function POST(request: Request) {
 
     if (fileEntry.size > MAX_UPLOAD_BYTES) {
       return unreadable(
-        "La imagen es demasiado pesada (máx. 3 MB). Sube una captura más liviana.",
+        "La imagen es demasiado pesada (máx. 2 MB). Sube una captura más liviana.",
         declared,
       );
     }
@@ -148,7 +160,7 @@ export async function POST(request: Request) {
     const buffer = Buffer.from(await fileEntry.arrayBuffer());
     if (buffer.length > MAX_UPLOAD_BYTES) {
       return unreadable(
-        "La imagen es demasiado pesada (máx. 3 MB). Sube una captura más liviana.",
+        "La imagen es demasiado pesada (máx. 2 MB). Sube una captura más liviana.",
         declared,
       );
     }
@@ -180,6 +192,19 @@ export async function POST(request: Request) {
     try {
       ocr = await readBalanceFromImage(buffer);
     } catch (err) {
+      if (err instanceof OcrBusyError) {
+        return NextResponse.json(
+          {
+            ok: false,
+            status: "unreadable",
+            message:
+              "Hay mucha demanda ahora. Espera unos segundos e inténtalo de nuevo.",
+            declared,
+            read: null,
+          },
+          { status: 503 },
+        );
+      }
       const timedOut =
         err instanceof Error && err.message === "OCR_TIMEOUT";
       return unreadable(

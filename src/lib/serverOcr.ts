@@ -8,16 +8,28 @@ export type ServerOcrResult = {
   rawText: string;
 };
 
-/** Cap parallel Tesseract jobs on this instance. */
-const MAX_CONCURRENT = 2;
-/** Hard stop so one upload cannot hold the route for maxDuration. */
-const OCR_TIMEOUT_MS = 20_000;
+/** One Tesseract job at a time per instance. */
+const MAX_CONCURRENT = 1;
+/** Bound CPU time per upload. */
+const OCR_TIMEOUT_MS = 12_000;
+/** Do not pile up waiting OCR work under load. */
+const MAX_QUEUE = 2;
 
 let active = 0;
 const waitQueue: Array<() => void> = [];
 
+export class OcrBusyError extends Error {
+  constructor() {
+    super("OCR_BUSY");
+    this.name = "OcrBusyError";
+  }
+}
+
 async function withOcrSlot<T>(fn: () => Promise<T>): Promise<T> {
   if (active >= MAX_CONCURRENT) {
+    if (waitQueue.length >= MAX_QUEUE) {
+      throw new OcrBusyError();
+    }
     await new Promise<void>((resolve) => {
       waitQueue.push(resolve);
     });
@@ -64,7 +76,7 @@ async function recognizeBalance(image: Buffer): Promise<ServerOcrResult> {
       amount: extracted.amount,
       source: extracted.source,
       confidence: confidence ?? 0,
-      rawText: extracted.rawText.slice(0, 8000),
+      rawText: extracted.rawText.slice(0, 4000),
     };
   } catch (err) {
     if (timedOut) {
