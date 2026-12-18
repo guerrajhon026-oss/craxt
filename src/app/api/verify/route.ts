@@ -1,26 +1,21 @@
 import { NextResponse } from "next/server";
+import { isAllowedImageMime, sniffImageKind } from "@/lib/imageSniff";
 import { parseCopAmount } from "@/lib/money";
 import { readBalanceFromImage } from "@/lib/serverOcr";
 import { evaluateVerification } from "@/lib/verify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-/** OCR can take a while on cold start. */
-export const maxDuration = 60;
+/** Bound OCR work; do not leave the route open for a full minute. */
+export const maxDuration = 30;
 
-const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB
-const ALLOWED_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024; // 3 MB — enough for a phone screenshot
+const MAX_CONTENT_LENGTH = MAX_UPLOAD_BYTES + 512 * 1024; // form overhead
 
 const hits = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 60_000;
 /** OCR is expensive — keep this low. */
-const MAX_HITS = 8;
+const MAX_HITS = 4;
 
 function rateLimit(ip: string): boolean {
   const now = Date.now();
@@ -37,6 +32,23 @@ function rateLimit(ip: string): boolean {
 function asOptionalString(value: FormDataEntryValue | null): string | undefined {
   const text = String(value || "").trim();
   return text || undefined;
+}
+
+function unreadable(
+  message: string,
+  declared: number | null = null,
+  status = 400,
+) {
+  return NextResponse.json(
+    {
+      ok: false,
+      status: "unreadable",
+      message,
+      declared,
+      read: null,
+    },
+    { status },
+  );
 }
 
 export async function POST(request: Request) {
@@ -72,6 +84,16 @@ export async function POST(request: Request) {
       );
     }
 
+    const contentLength = Number.parseInt(
+      request.headers.get("content-length") || "",
+      10,
+    );
+    if (Number.isFinite(contentLength) && contentLength > MAX_CONTENT_LENGTH) {
+      return unreadable(
+        "La imagen es demasiado pesada (máx. 3 MB). Sube una captura más liviana.",
+      );
+    }
+
     const form = await request.formData();
     // Ignore any client-supplied OCR fields (read / ocrText / ocrConfidence).
     const bank = asOptionalString(form.get("bank"));
@@ -90,64 +112,65 @@ export async function POST(request: Request) {
 
     const declared = parseCopAmount(String(form.get("declared") ?? ""));
     if (declared === null) {
-      return NextResponse.json(
-        {
-          ok: false,
-          status: "unreadable",
-          message:
-            "No reconocimos el saldo declarado. Por favor corrige el saldo.",
-          declared: null,
-          read: null,
-        },
-        { status: 400 },
+      return unreadable(
+        "No reconocimos el saldo declarado. Por favor corrige el saldo.",
       );
     }
 
     const fileEntry = form.get("screenshot") ?? form.get("file");
     if (!(fileEntry instanceof File) || fileEntry.size === 0) {
-      return NextResponse.json(
-        {
-          ok: false,
-          status: "unreadable",
-          message:
-            "Sube una captura del saldo (JPG/PNG). Luego, si hace falta, corrige el saldo.",
-          declared,
-          read: null,
-        },
-        { status: 400 },
+      return unreadable(
+        "Sube una captura del saldo (JPG/PNG). Luego, si hace falta, corrige el saldo.",
+        declared,
       );
     }
 
     if (fileEntry.size > MAX_UPLOAD_BYTES) {
-      return NextResponse.json(
-        {
-          ok: false,
-          status: "unreadable",
-          message:
-            "La imagen es demasiado pesada (máx. 8 MB). Sube una captura más liviana.",
-          declared,
-          read: null,
-        },
-        { status: 400 },
+      return unreadable(
+        "La imagen es demasiado pesada (máx. 3 MB). Sube una captura más liviana.",
+        declared,
       );
     }
 
-    const mime = (fileEntry.type || "").toLowerCase();
-    if (mime && !ALLOWED_TYPES.has(mime)) {
-      return NextResponse.json(
-        {
-          ok: false,
-          status: "unreadable",
-          message: "Usa una captura JPG, PNG o WEBP de tu app bancaria.",
-          declared,
-          read: null,
-        },
-        { status: 400 },
+    const mime = (fileEntry.type || "").trim().toLowerCase();
+    // Never skip type checks when MIME is empty — sniff bytes instead.
+    if (mime && !isAllowedImageMime(mime)) {
+      return unreadable(
+        "Usa una captura JPG, PNG o WEBP de tu app bancaria.",
+        declared,
       );
     }
 
     const buffer = Buffer.from(await fileEntry.arrayBuffer());
-    const ocr = await readBalanceFromImage(buffer);
+    if (buffer.length > MAX_UPLOAD_BYTES) {
+      return unreadable(
+        "La imagen es demasiado pesada (máx. 3 MB). Sube una captura más liviana.",
+        declared,
+      );
+    }
+
+    const kind = sniffImageKind(buffer);
+    if (!kind) {
+      return unreadable(
+        "Usa una captura JPG, PNG o WEBP de tu app bancaria.",
+        declared,
+      );
+    }
+
+    let ocr;
+    try {
+      ocr = await readBalanceFromImage(buffer);
+    } catch (err) {
+      const timedOut =
+        err instanceof Error && err.message === "OCR_TIMEOUT";
+      return unreadable(
+        timedOut
+          ? "La verificación tardó demasiado. Sube una captura más clara o inténtalo de nuevo."
+          : "No pudimos verificar la captura. Por favor corrige el saldo o intenta con otra imagen.",
+        declared,
+        timedOut ? 408 : 500,
+      );
+    }
 
     const amount = parseCopAmount(String(form.get("amount") ?? "")) ?? undefined;
     const total = parseCopAmount(String(form.get("total") ?? "")) ?? undefined;
