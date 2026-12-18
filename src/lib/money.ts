@@ -1,5 +1,4 @@
 export const MIN_BALANCE_COP = 50_000;
-export const MATCH_TOLERANCE = 0.01; // ±1%
 export const WHATSAPP_NUMBER = "573238946374";
 
 /**
@@ -96,13 +95,6 @@ export function formatCopThousandsInput(raw: string): string {
   return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
-export function amountsMatch(declared: number, read: number): boolean {
-  if (declared <= 0 || read <= 0) return false;
-  const delta = Math.abs(declared - read);
-  const base = Math.max(declared, read);
-  return delta / base <= MATCH_TOLERANCE;
-}
-
 export function buildWhatsAppUrl(payload: {
   bank: string;
   declared: number;
@@ -118,18 +110,25 @@ export function buildWhatsAppUrl(payload: {
 }): string {
   const fullName = [payload.name, payload.lastName].filter(Boolean).join(" ");
   const lines = [
-    "Hola Credito Ya, mi saldo fue verificado y quiero continuar el desembolso.",
-    payload.amount != null ? `Monto: ${formatCop(payload.amount)}` : null,
+    "Hola Credito Ya, completé la verificación de saldo y deseo continuar con el desembolso.",
+    "",
+    "— Datos de la solicitud —",
+    payload.amount != null ? `Monto solicitado: ${formatCop(payload.amount)}` : null,
     payload.days != null ? `Plazo: ${payload.days} días` : null,
     payload.total != null ? `Total a pagar: ${formatCop(payload.total)}` : null,
+    "",
+    "— Datos del solicitante —",
     fullName ? `Nombre: ${fullName}` : null,
     payload.documentId ? `Cédula: ${payload.documentId}` : null,
     payload.phone ? `Celular: ${payload.phone}` : null,
     payload.email ? `Correo: ${payload.email}` : null,
-    `Banco: ${payload.bank}`,
+    `Banco de desembolso: ${payload.bank}`,
+    "",
+    "— Verificación de saldo —",
     `Saldo declarado: ${formatCop(payload.declared)}`,
-    `Saldo en captura (verificado): ${formatCop(payload.read)}`,
-  ].filter(Boolean);
+    `Saldo leído en captura: ${formatCop(payload.read)}`,
+    "Estado: verificado automáticamente",
+  ].filter((line) => line !== null);
 
   const text = encodeURIComponent(lines.join("\n"));
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;

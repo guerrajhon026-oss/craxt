@@ -37,11 +37,19 @@ type Step = "landing" | "form" | "verify" | "received";
 type ApiResult = {
   ok: boolean;
   message: string;
+  status?: string;
   whatsappUrl?: string;
 };
 
 const CUPO_TRUST =
   "Esta verificación no solicita dinero ni transferencias. Solo confirma que tu cuenta está activa y presenta movimientos.";
+
+const CAPTURE_RULES = [
+  "Usa Captura / Screenshot de la app (no fotografíes el celular).",
+  "Sin editar, recortar con montajes ni agregar texto.",
+  "Que se vean la marca del banco y el saldo (inicio / cuenta).",
+  `Saldo en captura ≥ ${formatCop(MIN_BALANCE_COP)} y no menor al declarado.`,
+] as const;
 
 export function CreditoYaApp() {
   const [step, setStep] = useState<Step>("landing");
@@ -323,9 +331,9 @@ export function CreditoYaApp() {
                 <span>3</span>
                 <h3>Verifica y continúa</h3>
                 <p>
-                  Sube la captura del saldo (≥ {formatCop(MIN_BALANCE_COP)}). Si
-                  el saldo leído cumple, te mandamos a WhatsApp para el
-                  desembolso.
+                  Sube una captura auténtica del saldo (≥{" "}
+                  {formatCop(MIN_BALANCE_COP)}). Si cumple, te conectamos por
+                  WhatsApp para el desembolso.
                 </p>
               </article>
             </div>
@@ -446,8 +454,8 @@ export function CreditoYaApp() {
               </label>
             </div>
             <p className="cy-privacy">
-              Tus datos se usan solo para gestionar la solicitud. No los
-              vendemos.
+              Tratamos tus datos solo para gestionar esta solicitud de crédito.
+              No los vendemos ni los usamos con fines ajenos al desembolso.
             </p>
             <button type="submit" className="cy-cta">
               Continuar a verificación
@@ -468,11 +476,16 @@ export function CreditoYaApp() {
           <p className="cy-step-tag">Paso 3 de 3</p>
           <h1>Verifica tu saldo</h1>
           <p className="cy-lead">
-            Sube una captura clara del saldo de tu cuenta. Si el saldo leído es
+            Sube una captura auténtica de tu app bancaria. Si el saldo leído es
             ≥ {formatCop(MIN_BALANCE_COP)} y no es menor al declarado, te
-            mandamos a WhatsApp para el desembolso (si la captura tiene más,
-            usamos ese valor).
+            conectamos por WhatsApp para el desembolso. Si la captura muestra
+            más saldo, usamos ese valor.
           </p>
+          <ul className="cy-capture-rules">
+            {CAPTURE_RULES.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
           <form className="cy-form" onSubmit={onVerify}>
             <label className="full">
               <span>Saldo declarado</span>
@@ -512,20 +525,33 @@ export function CreditoYaApp() {
               {fileName ? <p className="cy-file">{fileName}</p> : null}
               {preview ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview} alt="Vista previa" className="cy-preview" />
+                <img
+                  src={preview}
+                  alt="Vista previa de la captura del saldo"
+                  className="cy-preview"
+                />
               ) : null}
+              <small>
+                Formatos: JPG, PNG o WEBP · máximo 3 MB · verificación en
+                servidor
+              </small>
             </div>
 
             <button type="submit" className="cy-cta" disabled={loading}>
-              {loading ? "Verificando…" : "Verificar saldo"}
+              {loading ? "Verificando captura…" : "Verificar saldo"}
             </button>
           </form>
 
           {result && !result.ok ? (
             <div className="cy-alert" role="alert">
-              <strong>Atención</strong>
+              <strong>No pudimos continuar</strong>
               <p>{result.message}</p>
-              <p>Corrige el saldo y vuelve a verificar con una captura clara.</p>
+              <p>
+                {result.status === "not_authentic" ||
+                result.status === "not_bank_screenshot"
+                  ? "Sube una captura directa de tu app bancaria e inténtalo de nuevo."
+                  : "Revisa el saldo declarado y vuelve a verificar con una captura clara."}
+              </p>
             </div>
           ) : null}
         </section>
@@ -533,12 +559,17 @@ export function CreditoYaApp() {
 
       {step === "received" ? (
         <section className="cy-panel cy-received">
-          <div className="cy-check">✓</div>
-          <h1>Solicitud recibida</h1>
-          <p className="cy-lead">Tu solicitud está en revisión.</p>
+          <div className="cy-check" aria-hidden>
+            ✓
+          </div>
+          <h1>Cupo preaprobado</h1>
+          <p className="cy-lead">
+            Saldo verificado. Un asesor de Credito Ya te atiende por WhatsApp
+            para continuar el desembolso.
+          </p>
           <div className="cy-ok-box">
-            Saldo verificado. Te mandaremos a WhatsApp para seguir con el
-            proceso de desembolso.
+            Tu captura fue validada. No envíes dinero ni claves: el siguiente
+            paso es solo conversar con el asesor.
           </div>
           <div className="cy-summary">
             <div>
@@ -547,14 +578,12 @@ export function CreditoYaApp() {
             </div>
             <div className="full">
               <span>Estado</span>
-              <strong className="ok">
-                seguir a WhatsApp para continuar con el desembolso
-              </strong>
+              <strong className="ok">Verificado · continuar por WhatsApp</strong>
             </div>
           </div>
           {whatsappUrl ? (
             <a className="cy-cta cy-wa" href={whatsappUrl}>
-              Seguir a WhatsApp
+              Continuar por WhatsApp
             </a>
           ) : null}
           <p className="cy-calc-foot">Abriendo WhatsApp…</p>
@@ -562,7 +591,10 @@ export function CreditoYaApp() {
       ) : null}
 
       <footer className="cy-footer">
-        Credito Ya ·{" "}
+        <span>Credito Ya · Colombia</span>
+        <span className="cy-footer-sep" aria-hidden>
+          ·
+        </span>
         <a href="https://credito-ya-verifica.apps.grok.bot">
           credito-ya-verifica.apps.grok.bot
         </a>

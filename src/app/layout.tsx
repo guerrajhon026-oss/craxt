@@ -17,7 +17,16 @@ const display = Outfit({
 export const metadata: Metadata = {
   title: "Credito Ya — Crédito digital en Colombia",
   description:
-    "Solicita tu crédito, verifica el saldo con captura y continúa a WhatsApp si cumple el mínimo de $50.000.",
+    "Solicita tu crédito digital con Credito Ya. Verifica el saldo con una captura auténtica de tu app bancaria (mínimo $50.000 COP) y continúa por WhatsApp.",
+  applicationName: "Credito Ya",
+  robots: { index: true, follow: true },
+  openGraph: {
+    title: "Credito Ya — Crédito digital en Colombia",
+    description:
+      "Evaluación ágil, 100% digital. Verifica tu saldo y continúa el desembolso por WhatsApp.",
+    locale: "es_CO",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
