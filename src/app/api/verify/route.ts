@@ -11,8 +11,8 @@ import { evaluateVerification } from "@/lib/verify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-/** Bound OCR work tightly under load. */
-export const maxDuration = 20;
+/** Allow cold-start OCR; still bounded per request. */
+export const maxDuration = 60;
 
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB — enough for a phone screenshot
 const MAX_CONTENT_LENGTH = MAX_UPLOAD_BYTES + 256 * 1024; // form overhead

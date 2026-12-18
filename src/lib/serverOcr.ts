@@ -10,8 +10,11 @@ export type ServerOcrResult = {
 
 /** One Tesseract job at a time per instance. */
 const MAX_CONCURRENT = 1;
-/** Bound CPU time per upload. */
-const OCR_TIMEOUT_MS = 12_000;
+/**
+ * Cold start of tesseract.wasm on hosting can exceed 12s.
+ * Keep a firm cap, but allow the first recognize to finish.
+ */
+const OCR_TIMEOUT_MS = 35_000;
 /** Do not pile up waiting OCR work under load. */
 const MAX_QUEUE = 2;
 

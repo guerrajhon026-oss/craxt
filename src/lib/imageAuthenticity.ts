@@ -9,7 +9,8 @@ export type AuthenticityVerdict = {
     | "editor_metadata"
     | "editor_ui"
     | "camera_reshoot"
-    | "paper_or_handwriting";
+    | "paper_or_handwriting"
+    | "fake_bank_ui";
   detail?: string;
 };
 
@@ -66,6 +67,18 @@ const EDITOR_OCR_MARKERS: RegExp[] = [
   /\beditar\s+foto\b/i,
   /\btext\s+tool\b/i,
   /\bherramienta\s+texto\b/i,
+];
+
+/**
+ * Fake / modded bank UI signals (edited Nequi-style mocks, overlays, typos).
+ */
+const FAKE_BANK_UI_MARKERS: RegExp[] = [
+  /\bdola\s*ai\b/i,
+  /\bdolt\s*al\b/i, // OCR of "Dola AI"
+  /\bbolslics\b/i,
+  /\bbolslios\b/i,
+  /\bfake\s*nequi\b/i,
+  /\bdemo\s*nequi\b/i,
 ];
 
 /** Paper / handwritten receipt fraud signals in OCR. */
@@ -151,6 +164,15 @@ export function assessOcrAuthenticity(ocrText: string): AuthenticityVerdict {
     };
   }
 
+  const fakeUi = findMarker(text, FAKE_BANK_UI_MARKERS);
+  if (fakeUi) {
+    return {
+      ok: false,
+      reason: "fake_bank_ui",
+      detail: fakeUi.slice(0, 40),
+    };
+  }
+
   const paper = findMarker(text, PAPER_OCR_MARKERS);
   if (paper) {
     return {
@@ -170,6 +192,8 @@ export function authenticityMessage(
     case "editor_metadata":
     case "editor_ui":
       return "La imagen parece editada con un programa de fotos. Sube una captura directa de tu app bancaria, sin montajes ni texto agregado.";
+    case "fake_bank_ui":
+      return "La captura no parece la interfaz oficial de tu banco (hay elementos o textos que no coinciden). Sube un screenshot directo desde la app.";
     case "camera_reshoot":
       return "Parece una foto de la pantalla, no una captura. En tu celular usa Captura / Screenshot de la app bancaria y súbela sin fotografiar el teléfono.";
     case "paper_or_handwriting":
