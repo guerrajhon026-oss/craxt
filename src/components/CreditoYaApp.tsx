@@ -104,28 +104,23 @@ export function CreditoYaApp() {
 
     setLoading(true);
     try {
-      const { readBalanceInBrowser } = await import("@/lib/clientOcr");
-      const ocr = await readBalanceInBrowser(file);
+      // OCR runs only on the server — never send client-invented saldo/OCR text.
+      const body = new FormData();
+      body.set("bank", bank);
+      body.set("declared", digitsOnly(declared));
+      body.set("name", firstName);
+      body.set("lastName", lastName);
+      body.set("phone", phone);
+      body.set("documentId", documentId);
+      body.set("email", email);
+      body.set("amount", String(amount));
+      body.set("days", String(days));
+      body.set("total", String(breakdown.total));
+      body.set("screenshot", file);
 
       const response = await fetch("/api/verify", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bank,
-          declared: digitsOnly(declared),
-          read: ocr.amount,
-          name: firstName,
-          lastName,
-          phone,
-          documentId,
-          email,
-          amount,
-          days,
-          total: breakdown.total,
-          ocrSource: ocr.source,
-          ocrConfidence: ocr.confidence,
-          ocrText: ocr.rawText,
-        }),
+        body,
       });
       const raw = await response.text();
       let data: ApiResult;

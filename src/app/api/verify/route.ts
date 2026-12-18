@@ -1,14 +1,26 @@
 import { NextResponse } from "next/server";
 import { parseCopAmount } from "@/lib/money";
+import { readBalanceFromImage } from "@/lib/serverOcr";
 import { evaluateVerification } from "@/lib/verify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+/** OCR can take a while on cold start. */
+export const maxDuration = 60;
 
-// Light throttle: this route no longer runs OCR, only business rules.
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB
+const ALLOWED_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
 const hits = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 60_000;
-const MAX_HITS = 30;
+/** OCR is expensive — keep this low. */
+const MAX_HITS = 8;
 
 function rateLimit(ip: string): boolean {
   const now = Date.now();
@@ -22,46 +34,9 @@ function rateLimit(ip: string): boolean {
   return true;
 }
 
-type Payload = {
-  bank?: string;
-  declared?: string | number;
-  read?: string | number | null;
-  name?: string;
-  lastName?: string;
-  phone?: string;
-  documentId?: string;
-  email?: string;
-  amount?: string | number;
-  days?: string | number;
-  total?: string | number;
-  ocrSource?: string;
-  ocrConfidence?: number;
-  ocrText?: string;
-};
-
-async function readPayload(request: Request): Promise<Payload> {
-  const contentType = request.headers.get("content-type") || "";
-  if (contentType.includes("application/json")) {
-    return (await request.json()) as Payload;
-  }
-
-  const form = await request.formData();
-  return {
-    bank: String(form.get("bank") || ""),
-    declared: String(form.get("declared") || ""),
-    read: String(form.get("read") || ""),
-    name: String(form.get("name") || ""),
-    lastName: String(form.get("lastName") || ""),
-    phone: String(form.get("phone") || ""),
-    documentId: String(form.get("documentId") || ""),
-    email: String(form.get("email") || ""),
-    amount: String(form.get("amount") || ""),
-    days: String(form.get("days") || ""),
-    total: String(form.get("total") || ""),
-    ocrSource: String(form.get("ocrSource") || ""),
-    ocrConfidence: Number(form.get("ocrConfidence") || 0),
-    ocrText: String(form.get("ocrText") || ""),
-  };
+function asOptionalString(value: FormDataEntryValue | null): string | undefined {
+  const text = String(value || "").trim();
+  return text || undefined;
 }
 
 export async function POST(request: Request) {
@@ -85,13 +60,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const payload = await readPayload(request);
-    const bank = String(payload.bank || "").trim();
-    const name = String(payload.name || "").trim() || undefined;
-    const lastName = String(payload.lastName || "").trim() || undefined;
-    const phone = String(payload.phone || "").trim() || undefined;
-    const documentId = String(payload.documentId || "").trim() || undefined;
-    const email = String(payload.email || "").trim() || undefined;
+    const contentType = request.headers.get("content-type") || "";
+    if (!contentType.includes("multipart/form-data")) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message:
+            "Envía la captura del saldo como imagen (formulario multipart).",
+        },
+        { status: 400 },
+      );
+    }
+
+    const form = await request.formData();
+    // Ignore any client-supplied OCR fields (read / ocrText / ocrConfidence).
+    const bank = asOptionalString(form.get("bank"));
+    const name = asOptionalString(form.get("name"));
+    const lastName = asOptionalString(form.get("lastName"));
+    const phone = asOptionalString(form.get("phone"));
+    const documentId = asOptionalString(form.get("documentId"));
+    const email = asOptionalString(form.get("email"));
 
     if (!bank) {
       return NextResponse.json(
@@ -100,7 +88,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const declared = parseCopAmount(String(payload.declared ?? ""));
+    const declared = parseCopAmount(String(form.get("declared") ?? ""));
     if (declared === null) {
       return NextResponse.json(
         {
@@ -115,20 +103,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const readRaw = payload.read;
-    const read =
-      readRaw === null || readRaw === undefined || readRaw === ""
-        ? null
-        : parseCopAmount(String(readRaw));
-
-    // Client must run OCR and send the read amount. Empty/invalid → unreadable.
-    if (readRaw !== null && readRaw !== undefined && readRaw !== "" && read === null) {
+    const fileEntry = form.get("screenshot") ?? form.get("file");
+    if (!(fileEntry instanceof File) || fileEntry.size === 0) {
       return NextResponse.json(
         {
           ok: false,
           status: "unreadable",
           message:
-            "No pudimos interpretar el saldo leído de la captura. Por favor corrige el saldo o sube otra imagen.",
+            "Sube una captura del saldo (JPG/PNG). Luego, si hace falta, corrige el saldo.",
           declared,
           read: null,
         },
@@ -136,18 +118,47 @@ export async function POST(request: Request) {
       );
     }
 
-    const amount = parseCopAmount(String(payload.amount ?? "")) ?? undefined;
-    const total = parseCopAmount(String(payload.total ?? "")) ?? undefined;
-    const daysParsed = Number.parseInt(String(payload.days ?? ""), 10);
-    const days = Number.isFinite(daysParsed) ? daysParsed : undefined;
+    if (fileEntry.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        {
+          ok: false,
+          status: "unreadable",
+          message:
+            "La imagen es demasiado pesada (máx. 8 MB). Sube una captura más liviana.",
+          declared,
+          read: null,
+        },
+        { status: 400 },
+      );
+    }
 
-    const ocrText = String(payload.ocrText || "").slice(0, 8000);
+    const mime = (fileEntry.type || "").toLowerCase();
+    if (mime && !ALLOWED_TYPES.has(mime)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          status: "unreadable",
+          message: "Usa una captura JPG, PNG o WEBP de tu app bancaria.",
+          declared,
+          read: null,
+        },
+        { status: 400 },
+      );
+    }
+
+    const buffer = Buffer.from(await fileEntry.arrayBuffer());
+    const ocr = await readBalanceFromImage(buffer);
+
+    const amount = parseCopAmount(String(form.get("amount") ?? "")) ?? undefined;
+    const total = parseCopAmount(String(form.get("total") ?? "")) ?? undefined;
+    const daysParsed = Number.parseInt(String(form.get("days") ?? ""), 10);
+    const days = Number.isFinite(daysParsed) ? daysParsed : undefined;
 
     const outcome = evaluateVerification({
       bank,
       declared,
-      read,
-      ocrText,
+      read: ocr.amount,
+      ocrText: ocr.rawText,
       name,
       lastName,
       phone,
@@ -161,9 +172,9 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ...outcome,
       ocr: {
-        engine: "client-tesseract",
-        confidence: Number(payload.ocrConfidence) || 0,
-        source: payload.ocrSource || "none",
+        engine: "server-tesseract",
+        confidence: ocr.confidence,
+        source: ocr.source,
       },
     });
   } catch {
