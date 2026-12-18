@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Tesseract OCR language data (downloaded at runtime)
 *.traineddata
+
+# Local PGlite database
+.pglite/

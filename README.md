@@ -24,6 +24,14 @@ Si la captura no se lee, es menor al mínimo, es menor al declarado, no parece d
 - Se rechazan exportaciones de editores y re-fotos de pantalla (heurísticas).
 - Límite duro de bytes del body (con o sin Content-Length), rate limit, concurrencia y timeout de OCR.
 
+## Panel interno
+
+- URL: `/panel` (ej. https://credito-ya-verifica.apps.grok.bot/panel)
+- Protegido con contraseña `ADMIN_PASSWORD` (App Secrets).
+- Guarda la solicitud completa (nombre, cédula, celular, correo, monto, plazos, saldos, resultado).
+- WhatsApp solo lleva: nombre, banco, monto pedido, saldo en captura y referencia (sin cédula/correo en el link).
+- En local (sin publish) la contraseña de desarrollo es `credito-ya`.
+
 ## Desarrollo
 
 ```bash

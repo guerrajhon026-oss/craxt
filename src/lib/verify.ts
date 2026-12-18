@@ -8,6 +8,7 @@ import {
   buildWhatsAppUrl,
   formatCop,
   isSafeWhatsAppUrl,
+  makeVerifyRef,
 } from "./money";
 
 export type VerifyOutcome =
@@ -18,6 +19,7 @@ export type VerifyOutcome =
       whatsappUrl: string;
       declared: number;
       read: number;
+      refCode: string;
     }
   | {
       ok: false;
@@ -30,6 +32,7 @@ export type VerifyOutcome =
       message: string;
       declared: number;
       read: number | null;
+      refCode?: string;
     };
 
 export function evaluateVerification(input: {
@@ -37,8 +40,12 @@ export function evaluateVerification(input: {
   declared: number;
   read: number | null;
   ocrText?: string;
+  name?: string;
+  lastName?: string;
+  amount?: number;
 }): VerifyOutcome {
   const { declared, read, ocrText } = input;
+  const refCode = makeVerifyRef();
 
   // Reject edited / paper fraud signals visible in OCR before money rules.
   const ocrAuth = assessOcrAuthenticity(ocrText || "");
@@ -49,6 +56,7 @@ export function evaluateVerification(input: {
       message: authenticityMessage(ocrAuth.reason),
       declared,
       read,
+      refCode,
     };
   }
 
@@ -61,6 +69,7 @@ export function evaluateVerification(input: {
         "La imagen no parece una captura real de tu app bancaria (Nequi, Bancolombia, Davivienda, etc.). Sube una captura de la pantalla de inicio donde se vea la marca y el saldo (Cuenta / Saldo / Total). No uses fotos de papel ni números escritos a mano.",
       declared,
       read,
+      refCode,
     };
   }
 
@@ -72,6 +81,7 @@ export function evaluateVerification(input: {
         "No pudimos leer el saldo de tu captura. Por favor corrige el saldo declarado o sube una captura más clara donde se vea el saldo.",
       declared,
       read: null,
+      refCode,
     };
   }
 
@@ -83,6 +93,7 @@ export function evaluateVerification(input: {
       message: `El saldo en la captura (${formatCop(read)}) es menor al mínimo ${formatCop(MIN_BALANCE_COP)}. Por favor corrige el saldo e inténtalo de nuevo.`,
       declared,
       read,
+      refCode,
     };
   }
 
@@ -94,10 +105,18 @@ export function evaluateVerification(input: {
       message: `El saldo en la captura (${formatCop(read)}) es menor al declarado (${formatCop(declared)}). Por favor corrige el saldo.`,
       declared,
       read,
+      refCode,
     };
   }
 
-  const whatsappUrl = buildWhatsAppUrl();
+  const whatsappUrl = buildWhatsAppUrl({
+    bank: input.bank,
+    name: input.name,
+    lastName: input.lastName,
+    amount: input.amount,
+    read,
+    refCode,
+  });
   if (!isSafeWhatsAppUrl(whatsappUrl)) {
     return {
       ok: false,
@@ -106,6 +125,7 @@ export function evaluateVerification(input: {
         "No pudimos preparar el enlace de WhatsApp. Inténtalo de nuevo en un momento.",
       declared,
       read,
+      refCode,
     };
   }
 
@@ -117,5 +137,6 @@ export function evaluateVerification(input: {
     whatsappUrl,
     declared,
     read,
+    refCode,
   };
 }

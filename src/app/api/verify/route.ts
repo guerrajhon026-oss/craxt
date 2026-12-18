@@ -8,6 +8,7 @@ import { isAllowedImageMime, sniffImageKind } from "@/lib/imageSniff";
 import { parseCopAmount } from "@/lib/money";
 import { OcrBusyError, readBalanceFromImage } from "@/lib/serverOcr";
 import { evaluateVerification } from "@/lib/verify";
+import { logVerification } from "@/lib/verifyLog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,6 +77,11 @@ export async function POST(request: Request) {
       "unknown";
 
     if (!rateLimit(ip)) {
+      await logVerification({
+        ok: false,
+        status: "rate_limited",
+        message: "Demasiados intentos",
+      });
       return NextResponse.json(
         {
           ok: false,
@@ -131,8 +137,16 @@ export async function POST(request: Request) {
       body: bodyBytes as BodyInit,
     }).formData();
 
-    // Only bank + declared + screenshot — never accept personal fields here.
     const bank = asOptionalString(form.get("bank"));
+    const name = asOptionalString(form.get("name"));
+    const lastName = asOptionalString(form.get("lastName"));
+    const phone = asOptionalString(form.get("phone"));
+    const documentId = asOptionalString(form.get("documentId"));
+    const email = asOptionalString(form.get("email"));
+    const amount = parseCopAmount(String(form.get("amount") ?? "")) ?? undefined;
+    const total = parseCopAmount(String(form.get("total") ?? "")) ?? undefined;
+    const daysParsed = Number.parseInt(String(form.get("days") ?? ""), 10);
+    const days = Number.isFinite(daysParsed) ? daysParsed : undefined;
 
     if (!bank) {
       return NextResponse.json(
@@ -147,6 +161,19 @@ export async function POST(request: Request) {
         "No reconocimos el saldo declarado. Por favor corrige el saldo.",
       );
     }
+
+    const applicantLog = {
+      bank,
+      firstName: name,
+      lastName,
+      phone,
+      documentId,
+      email,
+      amount: amount ?? null,
+      days: days ?? null,
+      total: total ?? null,
+      declared,
+    };
 
     const fileEntry = form.get("screenshot") ?? form.get("file");
     if (!(fileEntry instanceof File) || fileEntry.size === 0) {
@@ -191,11 +218,18 @@ export async function POST(request: Request) {
     // Reject editor exports / camera re-shots before spending OCR budget.
     const bufferAuth = assessImageBuffer(buffer);
     if (!bufferAuth.ok) {
+      const message = authenticityMessage(bufferAuth.reason);
+      await logVerification({
+        ...applicantLog,
+        ok: false,
+        status: "not_authentic",
+        message,
+      });
       return NextResponse.json(
         {
           ok: false,
           status: "not_authentic",
-          message: authenticityMessage(bufferAuth.reason),
+          message,
           declared,
           read: null,
         },
@@ -236,6 +270,19 @@ export async function POST(request: Request) {
       declared,
       read: ocr.amount,
       ocrText: ocr.rawText,
+      name,
+      lastName,
+      amount,
+    });
+
+    await logVerification({
+      ...applicantLog,
+      ok: outcome.ok,
+      status: outcome.status,
+      declared: outcome.declared,
+      readAmount: outcome.read,
+      message: outcome.message,
+      refCode: outcome.refCode ?? null,
     });
 
     return NextResponse.json({
@@ -247,6 +294,11 @@ export async function POST(request: Request) {
       },
     });
   } catch {
+    await logVerification({
+      ok: false,
+      status: "unreadable",
+      message: "error interno de verificación",
+    });
     return NextResponse.json(
       {
         ok: false,

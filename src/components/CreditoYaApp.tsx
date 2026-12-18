@@ -114,6 +114,9 @@ export function CreditoYaApp() {
     const declaredPesos = parseCopAmount(declared);
     const manualUrl = buildManualReviewWhatsAppUrl({
       bank,
+      name: firstName,
+      lastName,
+      amount,
       declaredLabel:
         declaredPesos != null ? formatCop(declaredPesos) : declared || undefined,
     });
@@ -160,10 +163,18 @@ export function CreditoYaApp() {
 
     setLoading(true);
     try {
-      // Verify API only gets bank + declared + screenshot (no personal data).
+      // Screenshot + datos para el panel; WhatsApp solo recibe un resumen seguro.
       const body = new FormData();
       body.set("bank", bank);
       body.set("declared", digitsOnly(declared));
+      body.set("name", firstName);
+      body.set("lastName", lastName);
+      body.set("phone", phone);
+      body.set("documentId", documentId);
+      body.set("email", email);
+      body.set("amount", String(amount));
+      body.set("days", String(days));
+      body.set("total", String(breakdown.total));
       body.set("screenshot", file);
 
       const response = await fetch("/api/verify", {
@@ -504,9 +515,9 @@ export function CreditoYaApp() {
               </label>
             </div>
             <p className="cy-privacy">
-              La verificación envía solo banco, saldo declarado y la captura.
-              Nombre, cédula y contacto los compartes tú por WhatsApp con el
-              asesor. No vendemos tus datos.
+              Guardamos tu solicitud en el panel interno de Credito Ya. Por
+              WhatsApp solo va un resumen (nombre, banco, monto y saldo), sin
+              cédula ni correo en el enlace. No vendemos tus datos.
             </p>
             <button type="submit" className="cy-cta">
               Continuar a verificación
