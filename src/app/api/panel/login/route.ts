@@ -9,8 +9,39 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const loginHits = new Map<string, { count: number; resetAt: number }>();
+const LOGIN_WINDOW_MS = 60_000;
+const LOGIN_MAX_HITS = 8;
+
+function loginRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const row = loginHits.get(ip);
+  if (!row || row.resetAt < now) {
+    loginHits.set(ip, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+    return true;
+  }
+  if (row.count >= LOGIN_MAX_HITS) return false;
+  row.count += 1;
+  return true;
+}
+
 export async function POST(request: Request) {
   try {
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+
+    if (!loginRateLimit(ip)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message: "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+        },
+        { status: 429 },
+      );
+    }
+
     if (!expectedAdminPassword()) {
       return NextResponse.json(
         {

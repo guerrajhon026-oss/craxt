@@ -30,7 +30,6 @@ Si la captura no se lee, es menor al mínimo, es menor al declarado, no parece d
 - Protegido con contraseña `ADMIN_PASSWORD` (App Secrets).
 - Guarda la solicitud completa (nombre, cédula, celular, correo, monto, plazos, saldos, resultado).
 - WhatsApp solo lleva: nombre, banco, monto pedido, saldo en captura y referencia (sin cédula/correo en el link).
-- En local (sin publish) la contraseña de desarrollo es `credito-ya`.
 
 ## Desarrollo
 

@@ -5,12 +5,10 @@ import { sql } from "./db";
 export const ADMIN_COOKIE = "cy_admin_session";
 const SESSION_DAYS = 14;
 
-/** Published apps need ADMIN_PASSWORD; local/dev falls back for convenience. */
+/** Only from App Secrets / env — never a hardcoded password in source. */
 export function expectedAdminPassword(): string | null {
   const fromEnv = process.env.ADMIN_PASSWORD?.trim();
-  if (fromEnv) return fromEnv;
-  if (!(process.env.CURSOR_APP_ID?.trim() ?? "")) return "credito-ya";
-  return null;
+  return fromEnv || null;
 }
 
 function hashToken(token: string): string {
