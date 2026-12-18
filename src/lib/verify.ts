@@ -1,3 +1,7 @@
+import {
+  assessOcrAuthenticity,
+  authenticityMessage,
+} from "./imageAuthenticity";
 import { looksLikeBankScreenshot } from "./bankScreenshot";
 import {
   MIN_BALANCE_COP,
@@ -20,7 +24,8 @@ export type VerifyOutcome =
         | "mismatch"
         | "below_minimum"
         | "unreadable"
-        | "not_bank_screenshot";
+        | "not_bank_screenshot"
+        | "not_authentic";
       message: string;
       declared: number;
       read: number | null;
@@ -41,6 +46,18 @@ export function evaluateVerification(input: {
   total?: number;
 }): VerifyOutcome {
   const { declared, read, ocrText } = input;
+
+  // Reject edited / paper fraud signals visible in OCR before money rules.
+  const ocrAuth = assessOcrAuthenticity(ocrText || "");
+  if (!ocrAuth.ok) {
+    return {
+      ok: false,
+      status: "not_authentic",
+      message: authenticityMessage(ocrAuth.reason),
+      declared,
+      read,
+    };
+  }
 
   // Reject paper / handwritten / non-app photos before money rules.
   if (!looksLikeBankScreenshot(ocrText || "")) {

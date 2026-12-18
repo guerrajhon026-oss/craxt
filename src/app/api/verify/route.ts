@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import {
+  assessImageBuffer,
+  authenticityMessage,
+} from "@/lib/imageAuthenticity";
 import { isAllowedImageMime, sniffImageKind } from "@/lib/imageSniff";
 import { parseCopAmount } from "@/lib/money";
 import { readBalanceFromImage } from "@/lib/serverOcr";
@@ -154,6 +158,21 @@ export async function POST(request: Request) {
       return unreadable(
         "Usa una captura JPG, PNG o WEBP de tu app bancaria.",
         declared,
+      );
+    }
+
+    // Reject editor exports / camera re-shots before spending OCR budget.
+    const bufferAuth = assessImageBuffer(buffer);
+    if (!bufferAuth.ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          status: "not_authentic",
+          message: authenticityMessage(bufferAuth.reason),
+          declared,
+          read: null,
+        },
+        { status: 400 },
       );
     }
 
