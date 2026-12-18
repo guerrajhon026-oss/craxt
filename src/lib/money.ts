@@ -1,6 +1,6 @@
 export const MIN_BALANCE_COP = 50_000;
 export const MATCH_TOLERANCE = 0.01; // ±1%
-export const WHATSAPP_NUMBER = "573113008462";
+export const WHATSAPP_NUMBER = "573238946374";
 
 /**
  * Parse Colombian bank money strings into integer COP (whole pesos).
