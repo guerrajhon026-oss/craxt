@@ -116,7 +116,13 @@ export function CreditoYaApp() {
       bank,
       name: firstName,
       lastName,
+      documentId,
+      phone,
+      email,
       amount,
+      days,
+      total: breakdown.total,
+      declared: declaredPesos ?? undefined,
       declaredLabel:
         declaredPesos != null ? formatCop(declaredPesos) : declared || undefined,
     });

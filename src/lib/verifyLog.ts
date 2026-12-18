@@ -46,6 +46,7 @@ function clip(value: string | null | undefined, max: number): string | null {
 
 /** Best-effort log — never fail the verify response because of logging. */
 export async function logVerification(input: VerifyLogInput): Promise<void> {
+  if (!(process.env.DATABASE_URL?.trim() ?? "")) return;
   try {
     await sql(
       `insert into verification_logs (

@@ -100,51 +100,68 @@ export function makeVerifyRef(): string {
   return `CY-${String(n).padStart(6, "0")}`;
 }
 
-/**
- * WhatsApp deep link for advisors: name, bank, requested amount, saldo, ref.
- * Does NOT put cédula, phone or email in the URL (those stay in the panel).
- */
-export function buildWhatsAppUrl(payload?: {
+export type WhatsAppApplicant = {
   bank?: string;
   declared?: number;
   read?: number;
   name?: string;
   lastName?: string;
+  documentId?: string;
+  phone?: string;
+  email?: string;
   amount?: number;
+  days?: number;
+  total?: number;
   refCode?: string;
-}): string {
+};
+
+function applicantWhatsAppLines(payload?: WhatsAppApplicant): string[] {
   const fullName = [payload?.name, payload?.lastName].filter(Boolean).join(" ");
+  return [
+    fullName ? `Nombre: ${fullName}` : null,
+    payload?.documentId ? `Cédula: ${payload.documentId}` : null,
+    payload?.phone ? `Celular: ${payload.phone}` : null,
+    payload?.email ? `Correo: ${payload.email}` : null,
+    payload?.bank ? `Banco: ${payload.bank}` : null,
+    payload?.amount != null ? `Monto pedido: ${formatCop(payload.amount)}` : null,
+    payload?.days != null ? `Plazo: ${payload.days} días` : null,
+    payload?.total != null ? `Total a pagar: ${formatCop(payload.total)}` : null,
+    payload?.declared != null
+      ? `Saldo declarado: ${formatCop(payload.declared)}`
+      : null,
+    payload?.read != null ? `Saldo en captura: ${formatCop(payload.read)}` : null,
+  ].filter((line): line is string => Boolean(line));
+}
+
+/** WhatsApp deep link with the full solicitud for advisors. */
+export function buildWhatsAppUrl(payload?: WhatsAppApplicant): string {
   const ref = payload?.refCode || makeVerifyRef();
   const lines = [
     "Hola Credito Ya, completé la verificación de saldo y deseo continuar con el desembolso.",
-    fullName ? `Nombre: ${fullName}` : null,
-    payload?.bank ? `Banco: ${payload.bank}` : null,
-    payload?.amount != null ? `Monto pedido: ${formatCop(payload.amount)}` : null,
-    payload?.read != null ? `Saldo en captura: ${formatCop(payload.read)}` : null,
+    ...applicantWhatsAppLines(payload),
     `Referencia: ${ref}`,
-  ].filter(Boolean);
+  ];
   const text = encodeURIComponent(lines.join("\n"));
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
 }
 
 /** Fallback when automatic OCR cannot read the balance — ask for manual review. */
-export function buildManualReviewWhatsAppUrl(opts?: {
-  bank?: string;
-  declaredLabel?: string;
-  name?: string;
-  lastName?: string;
-  amount?: number;
-}): string {
-  const fullName = [opts?.name, opts?.lastName].filter(Boolean).join(" ");
+export function buildManualReviewWhatsAppUrl(
+  opts?: WhatsAppApplicant & { declaredLabel?: string },
+): string {
   const lines = [
     "Hola Credito Ya, la verificación automática no pudo leer mi saldo.",
     "Adjunto la captura de mi app bancaria para revisión manual.",
-    fullName ? `Nombre: ${fullName}` : null,
-    opts?.bank ? `Banco: ${opts.bank}` : null,
-    opts?.amount != null ? `Monto pedido: ${formatCop(opts.amount)}` : null,
-    opts?.declaredLabel ? `Saldo declarado: ${opts.declaredLabel}` : null,
-    `Referencia: ${makeVerifyRef()}`,
-  ].filter(Boolean);
+    ...applicantWhatsAppLines({
+      ...opts,
+      declared: opts?.declared,
+      read: undefined,
+    }),
+    !opts?.declared && opts?.declaredLabel
+      ? `Saldo declarado: ${opts.declaredLabel}`
+      : null,
+    `Referencia: ${opts?.refCode || makeVerifyRef()}`,
+  ].filter((line): line is string => Boolean(line));
   const text = encodeURIComponent(lines.join("\n"));
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
 }

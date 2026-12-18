@@ -42,7 +42,12 @@ export function evaluateVerification(input: {
   ocrText?: string;
   name?: string;
   lastName?: string;
+  documentId?: string;
+  phone?: string;
+  email?: string;
   amount?: number;
+  days?: number;
+  total?: number;
 }): VerifyOutcome {
   const { declared, read, ocrText } = input;
   const refCode = makeVerifyRef();
@@ -113,7 +118,13 @@ export function evaluateVerification(input: {
     bank: input.bank,
     name: input.name,
     lastName: input.lastName,
+    documentId: input.documentId,
+    phone: input.phone,
+    email: input.email,
     amount: input.amount,
+    days: input.days,
+    total: input.total,
+    declared,
     read,
     refCode,
   });

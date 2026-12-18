@@ -272,7 +272,12 @@ export async function POST(request: Request) {
       ocrText: ocr.rawText,
       name,
       lastName,
+      documentId,
+      phone,
+      email,
       amount,
+      days,
+      total,
     });
 
     await logVerification({

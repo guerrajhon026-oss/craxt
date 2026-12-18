@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "eslint src --max-warnings 0 && next build && node scripts/migrate.mjs",
+    "build": "eslint src --max-warnings 0 && next build",
     "start": "next start",
     "lint": "eslint src --max-warnings 0",
-    "migrate": "node scripts/migrate.mjs"
+    "migrate": "node deferred/migrate.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

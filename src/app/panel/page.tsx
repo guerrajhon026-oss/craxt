@@ -1,63 +1,30 @@
 import type { Metadata } from "next";
-import { AdminPanel, type PanelRow } from "@/components/AdminPanel";
-import {
-  expectedAdminPassword,
-  isAdminAuthenticated,
-} from "@/lib/adminAuth";
-import { listVerifications, verificationStats } from "@/lib/verifyLog";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Panel · Credito Ya",
   robots: { index: false, follow: false },
 };
 
-export const dynamic = "force-dynamic";
-
-export default async function PanelPage() {
-  const authed = await isAdminAuthenticated();
-  const needsSecret = expectedAdminPassword() === null;
-
-  let stats = { total: 0, ok: 0, fail: 0 };
-  let rows: PanelRow[] = [];
-
-  if (authed) {
-    try {
-      stats = await verificationStats();
-      const logs = await listVerifications(100);
-      rows = logs.map((row) => ({
-        id: String(row.id),
-        createdAt:
-          row.created_at instanceof Date
-            ? row.created_at.toISOString()
-            : String(row.created_at),
-        ok: row.ok,
-        status: row.status,
-        bank: row.bank,
-        declared: row.declared,
-        readAmount: row.read_amount,
-        message: row.message,
-        refCode: row.ref_code,
-        firstName: row.first_name,
-        lastName: row.last_name,
-        phone: row.phone,
-        documentId: row.document_id,
-        email: row.email,
-        amount: row.amount,
-        days: row.days,
-        total: row.total,
-      }));
-    } catch {
-      stats = { total: 0, ok: 0, fail: 0 };
-      rows = [];
-    }
-  }
-
+export default function PanelPage() {
   return (
-    <AdminPanel
-      authed={authed}
-      needsSecret={needsSecret}
-      stats={stats}
-      rows={rows}
-    />
+    <div className="cy-page cy-panel-page">
+      <header className="cy-header">
+        <div>
+          <p className="cy-eyebrow">Credito Ya · interno</p>
+          <h1 className="cy-panel-title">Panel de verificaciones</h1>
+        </div>
+        <nav className="cy-nav" aria-label="Panel">
+          <Link href="/">Ir al sitio</Link>
+        </nav>
+      </header>
+      <section className="cy-panel cy-admin-login">
+        <h2>Próximamente</h2>
+        <p className="cy-lead">
+          Por ahora las solicitudes llegan completas por WhatsApp. El panel
+          interno lo activamos en una siguiente versión.
+        </p>
+      </section>
+    </div>
   );
 }
