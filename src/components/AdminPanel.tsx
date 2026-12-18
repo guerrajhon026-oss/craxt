@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { formatCop } from "@/lib/money";
@@ -104,7 +105,7 @@ export function AdminPanel({ authed, needsSecret, stats, rows }: Props) {
           <h1 className="cy-panel-title">Panel de verificaciones</h1>
         </div>
         <nav className="cy-nav" aria-label="Panel">
-          <a href="/">Ir al sitio</a>
+          <Link href="/">Ir al sitio</Link>
           {authed ? (
             <button type="button" onClick={() => void onLogout()} disabled={busy}>
               Salir
