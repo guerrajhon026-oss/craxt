@@ -19,9 +19,10 @@ Si la captura no se lee, es menor al mínimo, es menor al declarado, no parece d
 ## Seguridad
 
 - El OCR corre **solo en el servidor** (no se confía en texto OCR del cliente).
+- `/api/verify` solo recibe banco, saldo declarado y captura (sin cédula/teléfono/correo).
 - Se valida el tipo de imagen por MIME y magic bytes.
 - Se rechazan exportaciones de editores y re-fotos de pantalla (heurísticas).
-- Límite de tamaño, rate limit, concurrencia y timeout de OCR.
+- Límite duro de bytes del body (con o sin Content-Length), rate limit, concurrencia y timeout de OCR.
 
 ## Desarrollo
 

@@ -113,18 +113,10 @@ export function CreditoYaApp() {
 
     setLoading(true);
     try {
-      // OCR runs only on the server — never send client-invented saldo/OCR text.
+      // Verify API only gets bank + declared + screenshot (no personal data).
       const body = new FormData();
       body.set("bank", bank);
       body.set("declared", digitsOnly(declared));
-      body.set("name", firstName);
-      body.set("lastName", lastName);
-      body.set("phone", phone);
-      body.set("documentId", documentId);
-      body.set("email", email);
-      body.set("amount", String(amount));
-      body.set("days", String(days));
-      body.set("total", String(breakdown.total));
       body.set("screenshot", file);
 
       const response = await fetch("/api/verify", {
@@ -465,8 +457,9 @@ export function CreditoYaApp() {
               </label>
             </div>
             <p className="cy-privacy">
-              Tratamos tus datos solo para gestionar esta solicitud de crédito.
-              No los vendemos ni los usamos con fines ajenos al desembolso.
+              La verificación envía solo banco, saldo declarado y la captura.
+              Nombre, cédula y contacto los compartes tú por WhatsApp con el
+              asesor. No vendemos tus datos.
             </p>
             <button type="submit" className="cy-cta">
               Continuar a verificación

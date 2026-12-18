@@ -3,6 +3,7 @@ import {
   assessImageBuffer,
   authenticityMessage,
 } from "@/lib/imageAuthenticity";
+import { BodyTooLargeError, readBodyWithLimit } from "@/lib/limitedBody";
 import { isAllowedImageMime, sniffImageKind } from "@/lib/imageSniff";
 import { parseCopAmount } from "@/lib/money";
 import { OcrBusyError, readBalanceFromImage } from "@/lib/serverOcr";
@@ -100,6 +101,7 @@ export async function POST(request: Request) {
       );
     }
 
+    // Fast reject when Content-Length is present and too large.
     const contentLength = Number.parseInt(
       request.headers.get("content-length") || "",
       10,
@@ -110,14 +112,27 @@ export async function POST(request: Request) {
       );
     }
 
-    const form = await request.formData();
-    // Ignore any client-supplied OCR fields (read / ocrText / ocrConfidence).
+    // Always stream with a hard byte cap (covers missing/chunked Content-Length).
+    let bodyBytes: Uint8Array;
+    try {
+      bodyBytes = await readBodyWithLimit(request, MAX_CONTENT_LENGTH);
+    } catch (err) {
+      if (err instanceof BodyTooLargeError) {
+        return unreadable(
+          "La imagen es demasiado pesada (máx. 2 MB). Sube una captura más liviana.",
+        );
+      }
+      throw err;
+    }
+
+    const form = await new Request("http://local/verify", {
+      method: "POST",
+      headers: { "content-type": contentType },
+      body: bodyBytes as BodyInit,
+    }).formData();
+
+    // Only bank + declared + screenshot — never accept personal fields here.
     const bank = asOptionalString(form.get("bank"));
-    const name = asOptionalString(form.get("name"));
-    const lastName = asOptionalString(form.get("lastName"));
-    const phone = asOptionalString(form.get("phone"));
-    const documentId = asOptionalString(form.get("documentId"));
-    const email = asOptionalString(form.get("email"));
 
     if (!bank) {
       return NextResponse.json(
@@ -216,24 +231,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const amount = parseCopAmount(String(form.get("amount") ?? "")) ?? undefined;
-    const total = parseCopAmount(String(form.get("total") ?? "")) ?? undefined;
-    const daysParsed = Number.parseInt(String(form.get("days") ?? ""), 10);
-    const days = Number.isFinite(daysParsed) ? daysParsed : undefined;
-
     const outcome = evaluateVerification({
       bank,
       declared,
       read: ocr.amount,
       ocrText: ocr.rawText,
-      name,
-      lastName,
-      phone,
-      documentId,
-      email,
-      amount,
-      days,
-      total,
     });
 
     return NextResponse.json({

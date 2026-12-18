@@ -37,14 +37,6 @@ export function evaluateVerification(input: {
   declared: number;
   read: number | null;
   ocrText?: string;
-  name?: string;
-  lastName?: string;
-  phone?: string;
-  documentId?: string;
-  email?: string;
-  amount?: number;
-  days?: number;
-  total?: number;
 }): VerifyOutcome {
   const { declared, read, ocrText } = input;
 
