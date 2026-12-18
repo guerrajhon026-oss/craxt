@@ -127,6 +127,22 @@ export function buildWhatsAppUrl(_payload?: {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
 }
 
+/** Fallback when automatic OCR cannot read the balance — ask for manual review. */
+export function buildManualReviewWhatsAppUrl(opts?: {
+  bank?: string;
+  declaredLabel?: string;
+}): string {
+  const lines = [
+    "Hola Credito Ya, la verificación automática no pudo leer mi saldo.",
+    "Adjunto la captura de mi app bancaria para revisión manual.",
+    opts?.bank ? `Banco: ${opts.bank}` : null,
+    opts?.declaredLabel ? `Saldo declarado: ${opts.declaredLabel}` : null,
+    `Referencia: ${shortRef()}`,
+  ].filter(Boolean);
+  const text = encodeURIComponent(lines.join("\n"));
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
+}
+
 /** Only allow our official wa.me number (blocks javascript:/open redirects). */
 export function isSafeWhatsAppUrl(url: string): boolean {
   try {

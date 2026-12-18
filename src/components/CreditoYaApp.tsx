@@ -13,11 +13,13 @@ import {
   computeBreakdown,
 } from "@/lib/calc";
 import {
+  buildManualReviewWhatsAppUrl,
   digitsOnly,
   formatCop,
   formatCopThousandsInput,
   isSafeWhatsAppUrl,
   MIN_BALANCE_COP,
+  parseCopAmount,
 } from "@/lib/money";
 
 const BANKS = [
@@ -68,12 +70,19 @@ export function CreditoYaApp() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ApiResult | null>(null);
   const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
+  const [manualWaBusy, setManualWaBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const breakdown = useMemo(
     () => computeBreakdown(amount, days),
     [amount, days],
   );
+
+  const showManualWhatsApp =
+    !!result &&
+    !result.ok &&
+    (result.status === "unreadable" || !result.status) &&
+    !!fileName;
 
   function goForm() {
     setStep("form");
@@ -96,6 +105,44 @@ export function CreditoYaApp() {
     setResult(null);
     setStep("verify");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function sendCaptureToWhatsApp() {
+    const file = fileRef.current?.files?.[0];
+    if (!file) return;
+
+    const declaredPesos = parseCopAmount(declared);
+    const manualUrl = buildManualReviewWhatsAppUrl({
+      bank,
+      declaredLabel:
+        declaredPesos != null ? formatCop(declaredPesos) : declared || undefined,
+    });
+    if (!isSafeWhatsAppUrl(manualUrl)) return;
+
+    setManualWaBusy(true);
+    try {
+      const payload = {
+        files: [file],
+        title: "Captura Credito Ya",
+        text: "Captura de saldo para revisión manual — Credito Ya",
+      };
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare(payload)
+      ) {
+        try {
+          await navigator.share(payload);
+          return;
+        } catch (err) {
+          if (err instanceof Error && err.name === "AbortError") return;
+          // Fall through to wa.me if share is unavailable or fails.
+        }
+      }
+      window.open(manualUrl, "_blank", "noopener,noreferrer");
+    } finally {
+      setManualWaBusy(false);
+    }
   }
 
   async function onVerify(event: FormEvent) {
@@ -556,6 +603,28 @@ export function CreditoYaApp() {
                   ? "Sube una captura directa de tu app bancaria e inténtalo de nuevo."
                   : "Revisa el saldo declarado y vuelve a verificar con una captura clara."}
               </p>
+              {showManualWhatsApp ? (
+                <div className="cy-manual-wa">
+                  <p>
+                    Si la captura es clara y aun así no se lee, envíala a un
+                    asesor por WhatsApp para revisión manual.
+                  </p>
+                  <button
+                    type="button"
+                    className="cy-cta cy-wa"
+                    disabled={manualWaBusy}
+                    onClick={() => void sendCaptureToWhatsApp()}
+                  >
+                    {manualWaBusy
+                      ? "Abriendo WhatsApp…"
+                      : "Enviar captura por WhatsApp"}
+                  </button>
+                  <small>
+                    En el celular puedes adjuntar la imagen al compartir. En
+                    computador se abre el chat: pega o adjunta la captura allí.
+                  </small>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </section>

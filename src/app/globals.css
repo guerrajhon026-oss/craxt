@@ -638,6 +638,24 @@ select {
   line-height: 1.4;
 }
 
+.cy-manual-wa {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--alert) 18%, white);
+}
+
+.cy-manual-wa .cy-cta {
+  margin-top: 10px;
+}
+
+.cy-manual-wa small {
+  display: block;
+  margin-top: 8px;
+  color: color-mix(in srgb, var(--alert) 70%, #333);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
 .cy-received {
   text-align: center;
 }
