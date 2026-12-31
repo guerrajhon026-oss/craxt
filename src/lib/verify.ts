@@ -3,20 +3,13 @@ import {
   authenticityMessage,
 } from "./imageAuthenticity";
 import { looksLikeBankScreenshot } from "./bankScreenshot";
-import {
-  MIN_BALANCE_COP,
-  buildWhatsAppUrl,
-  formatCop,
-  isSafeWhatsAppUrl,
-  makeVerifyRef,
-} from "./money";
+import { formatCop, makeVerifyRef } from "./money";
 
 export type VerifyOutcome =
   | {
       ok: true;
       status: "verified";
       message: string;
-      whatsappUrl: string;
       declared: number;
       read: number;
       refCode: string;
@@ -25,7 +18,6 @@ export type VerifyOutcome =
       ok: false;
       status:
         | "mismatch"
-        | "below_minimum"
         | "unreadable"
         | "not_bank_screenshot"
         | "not_authentic";
@@ -90,18 +82,6 @@ export function evaluateVerification(input: {
     };
   }
 
-  // Only the amount read from the capture is gated by the minimum.
-  if (read < MIN_BALANCE_COP) {
-    return {
-      ok: false,
-      status: "below_minimum",
-      message: `El saldo en la captura (${formatCop(read)}) es menor al mínimo ${formatCop(MIN_BALANCE_COP)}. Por favor corrige el saldo e inténtalo de nuevo.`,
-      declared,
-      read,
-      refCode,
-    };
-  }
-
   // Capture may be HIGHER than declared — that is OK. Block only if lower.
   if (read < declared) {
     return {
@@ -114,38 +94,10 @@ export function evaluateVerification(input: {
     };
   }
 
-  const whatsappUrl = buildWhatsAppUrl({
-    bank: input.bank,
-    name: input.name,
-    lastName: input.lastName,
-    documentId: input.documentId,
-    phone: input.phone,
-    email: input.email,
-    amount: input.amount,
-    days: input.days,
-    total: input.total,
-    declared,
-    read,
-    refCode,
-  });
-  if (!isSafeWhatsAppUrl(whatsappUrl)) {
-    return {
-      ok: false,
-      status: "unreadable",
-      message:
-        "No pudimos preparar el enlace de WhatsApp. Inténtalo de nuevo en un momento.",
-      declared,
-      read,
-      refCode,
-    };
-  }
-
   return {
     ok: true,
     status: "verified",
-    message:
-      "Saldo verificado. Te mandaremos a WhatsApp para seguir con el proceso de desembolso.",
-    whatsappUrl,
+    message: "Saldo verificado.",
     declared,
     read,
     refCode,
