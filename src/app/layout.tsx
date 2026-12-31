@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Credito Ya — Crédito digital en Colombia",
     description:
-      "Evaluación ágil, 100% digital. Completa tu solicitud y recibe la confirmación en el sitio.",
+      "Evaluación ágil, 100% digital. Completa tu solicitud y consulta el resultado en el sitio.",
     locale: "es_CO",
     type: "website",
   },

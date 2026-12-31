@@ -443,6 +443,13 @@ select {
   text-align: left;
 }
 
+.cy-received .cy-summary strong.rejected {
+  color: var(--alert);
+  font-size: 0.98rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
 .cy-received .cy-summary strong.ok {
   font-size: 0.98rem;
   font-weight: 750;
@@ -618,6 +625,15 @@ select {
   background: #141518;
   color: var(--lime);
   line-height: 1.4;
+}
+
+.cy-check.cy-reject {
+  background: #3a1d1d;
+  color: var(--alert);
+}
+
+.cy-ok-box.cy-reject-box {
+  color: var(--alert);
 }
 
 .cy-footer {

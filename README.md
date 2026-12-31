@@ -9,9 +9,9 @@ Sitio de solicitud de crédito digital para **Credito Ya** (Colombia).
 | Regla | Valor |
 | --- | --- |
 | Saldo declarado | El formulario lo pide; no hay mínimo |
-| Confirmación | En el mismo sitio, después de enviar el formulario |
+| Resultado | En el mismo sitio: crédito rechazado |
 
-El flujo termina en la página: landing, formulario y confirmación de solicitud recibida. El saldo declarado no tiene mínimo: un valor bajo, incluido 0, también avanza.
+El flujo termina en la página: landing, formulario y pantalla de crédito rechazado. El saldo declarado no tiene mínimo: un valor bajo, incluido 0, también avanza.
 
 ## Desarrollo
 

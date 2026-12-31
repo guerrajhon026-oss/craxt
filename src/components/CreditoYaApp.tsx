@@ -31,7 +31,7 @@ const BANKS = [
   "Otro",
 ] as const;
 
-type Step = "landing" | "form" | "received";
+type Step = "landing" | "form" | "rejected";
 
 const CUPO_TRUST =
   "No solicitamos dinero ni transferencias para enviar tu solicitud.";
@@ -67,7 +67,7 @@ export function CreditoYaApp() {
       setFormError("Escribe el saldo de tu cuenta en pesos.");
       return;
     }
-    setStep("received");
+    setStep("rejected");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -225,9 +225,10 @@ export function CreditoYaApp() {
               </article>
               <article>
                 <span>3</span>
-                <h3>Recibe la confirmación</h3>
+                <h3>Crédito rechazado</h3>
                 <p>
-                  Envía tu solicitud y verás en pantalla que quedó recibida.
+                  Envía tu solicitud y verás en pantalla que el crédito quedó
+                  rechazado.
                 </p>
               </article>
             </div>
@@ -357,19 +358,17 @@ export function CreditoYaApp() {
         </section>
       ) : null}
 
-      {step === "received" ? (
+      {step === "rejected" ? (
         <section className="cy-panel cy-received">
-          <div className="cy-check" aria-hidden>
-            ✓
+          <div className="cy-check cy-reject" aria-hidden>
+            ×
           </div>
-          <h1>Solicitud recibida</h1>
+          <h1>Crédito rechazado</h1>
           <p className="cy-lead">
-            Recibimos tu solicitud. Revisaremos tus datos para continuar el
-            desembolso.
+            El crédito no fue aprobado. No hay desembolso para esta solicitud.
           </p>
-          <div className="cy-ok-box">
-            No envíes dinero ni claves. Un asesor de Credito Ya revisará tu
-            solicitud.
+          <div className="cy-ok-box cy-reject-box">
+            No envíes dinero ni claves.
           </div>
           <div className="cy-summary">
             <div>
@@ -378,7 +377,7 @@ export function CreditoYaApp() {
             </div>
             <div className="full">
               <span>Estado</span>
-              <strong className="ok">Solicitud recibida</strong>
+              <strong className="rejected">Crédito rechazado</strong>
             </div>
           </div>
         </section>
