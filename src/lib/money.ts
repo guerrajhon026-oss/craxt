@@ -137,7 +137,7 @@ function applicantWhatsAppLines(payload?: WhatsAppApplicant): string[] {
 export function buildWhatsAppUrl(payload?: WhatsAppApplicant): string {
   const ref = payload?.refCode || makeVerifyRef();
   const lines = [
-    "Hola Credito Ya, completé la verificación de saldo y deseo continuar con el desembolso.",
+    "Hola Credito Ya, completé mi solicitud y deseo continuar con el desembolso.",
     ...applicantWhatsAppLines(payload),
     `Referencia: ${ref}`,
   ];
