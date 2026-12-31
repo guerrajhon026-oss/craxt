@@ -507,26 +507,6 @@ select {
   gap: 8px;
 }
 
-.cy-cupo-statement {
-  margin: 0;
-  max-width: 18ch;
-  font-family: var(--font-display), sans-serif;
-  font-size: clamp(1.55rem, 3.6vw, 2.35rem);
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-
-.cy-cupo-statement span {
-  color: var(--lime-deep);
-  display: inline;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--lime) 70%, transparent);
-  text-decoration-thickness: 0.12em;
-  text-underline-offset: 0.12em;
-}
-
 .cy-cupo-trust {
   margin: 0;
   max-width: 36ch;
@@ -547,39 +527,10 @@ select {
   gap: 8px;
 }
 
-.cy-cupo-banner > p:first-child {
-  margin: 0;
-  font-family: var(--font-display), sans-serif;
-  font-size: clamp(1.2rem, 2.8vw, 1.7rem);
-  font-weight: 800;
-  line-height: 1.18;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-.cy-cupo-banner > p:first-child span {
-  color: var(--lime);
-}
-
 .cy-cupo-banner .cy-cupo-trust {
   max-width: none;
   color: var(--muted);
   font-size: 0.95rem;
-}
-
-.cy-saldo-tip {
-  display: block;
-  margin-top: 4px;
-  font-family: var(--font-display), sans-serif;
-  font-size: 1.05rem;
-  font-weight: 750;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-.cy-saldo-tip span {
-  color: var(--lime);
 }
 
 .cy-form .cy-cupo-trust,

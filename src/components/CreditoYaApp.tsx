@@ -15,7 +15,6 @@ import {
 import {
   formatCop,
   formatCopThousandsInput,
-  MIN_BALANCE_COP,
   parseCopAmount,
 } from "@/lib/money";
 
@@ -68,12 +67,6 @@ export function CreditoYaApp() {
       setFormError("Escribe el saldo de tu cuenta en pesos.");
       return;
     }
-    if (declaredPesos < MIN_BALANCE_COP) {
-      setFormError(
-        `El saldo mínimo para continuar es ${formatCop(MIN_BALANCE_COP)}.`,
-      );
-      return;
-    }
     setStep("received");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -99,10 +92,6 @@ export function CreditoYaApp() {
       </header>
       {step !== "landing" ? (
         <div className="cy-cupo-banner">
-          <p>
-            Entre más saldo tengas en tu cuenta,{" "}
-            <span>más cupo puedes tener.</span>
-          </p>
           <p className="cy-cupo-trust">{CUPO_TRUST}</p>
         </div>
       ) : null}
@@ -116,10 +105,6 @@ export function CreditoYaApp() {
                 Tu préstamo <span>seguro y rápido</span> en línea
               </h1>
               <div className="cy-cupo-block">
-                <p className="cy-cupo-statement">
-                  Entre más saldo tengas en tu cuenta,{" "}
-                  <span>más cupo puedes tener.</span>
-                </p>
                 <p className="cy-cupo-trust">{CUPO_TRUST}</p>
               </div>
               <p className="cy-lead">
@@ -242,8 +227,7 @@ export function CreditoYaApp() {
                 <span>3</span>
                 <h3>Recibe la confirmación</h3>
                 <p>
-                  Envía tu solicitud. Si el saldo cumple el mínimo, verás en
-                  pantalla que quedó recibida.
+                  Envía tu solicitud y verás en pantalla que quedó recibida.
                 </p>
               </article>
             </div>
@@ -341,25 +325,18 @@ export function CreditoYaApp() {
                 </select>
               </label>
               <label className="full">
-                <span>
-                  Saldo del banco (mínimo {formatCop(MIN_BALANCE_COP)})
-                </span>
+                <span>Saldo del banco</span>
                 <input
                   required
                   inputMode="numeric"
-                  placeholder="50.000"
+                  placeholder="0"
                   value={declared}
                   onChange={(e) =>
                     setDeclared(formatCopThousandsInput(e.target.value))
                   }
                 />
                 <small>
-                  Debes tener mínimo {formatCop(MIN_BALANCE_COP)} en una cuenta
-                  activa para el desembolso.
-                </small>
-                <small className="cy-saldo-tip">
-                  Entre más saldo tengas en tu cuenta,{" "}
-                  <span>más cupo puedes tener.</span>
+                  Escribe el saldo de tu cuenta en pesos. Puede ser 0.
                 </small>
                 <small className="cy-cupo-trust">{CUPO_TRUST}</small>
               </label>

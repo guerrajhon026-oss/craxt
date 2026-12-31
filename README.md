@@ -8,10 +8,10 @@ Sitio de solicitud de crédito digital para **Credito Ya** (Colombia).
 
 | Regla | Valor |
 | --- | --- |
-| Saldo mínimo declarado | **$50.000 COP** |
+| Saldo declarado | El formulario lo pide; no hay mínimo |
 | Confirmación | En el mismo sitio, después de enviar el formulario |
 
-El flujo termina en la página: landing, formulario y confirmación de solicitud recibida. Si el saldo declarado es menor a $50.000, el formulario se bloquea y no avanza.
+El flujo termina en la página: landing, formulario y confirmación de solicitud recibida. El saldo declarado no tiene mínimo: un valor bajo, incluido 0, también avanza.
 
 ## Desarrollo
 

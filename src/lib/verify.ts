@@ -3,7 +3,7 @@ import {
   authenticityMessage,
 } from "./imageAuthenticity";
 import { looksLikeBankScreenshot } from "./bankScreenshot";
-import { MIN_BALANCE_COP, formatCop, makeVerifyRef } from "./money";
+import { formatCop, makeVerifyRef } from "./money";
 
 export type VerifyOutcome =
   | {
@@ -18,7 +18,6 @@ export type VerifyOutcome =
       ok: false;
       status:
         | "mismatch"
-        | "below_minimum"
         | "unreadable"
         | "not_bank_screenshot"
         | "not_authentic";
@@ -79,18 +78,6 @@ export function evaluateVerification(input: {
         "No pudimos leer el saldo de tu captura. Por favor corrige el saldo declarado o sube una captura más clara donde se vea el saldo.",
       declared,
       read: null,
-      refCode,
-    };
-  }
-
-  // Only the amount read from the capture is gated by the minimum.
-  if (read < MIN_BALANCE_COP) {
-    return {
-      ok: false,
-      status: "below_minimum",
-      message: `El saldo en la captura (${formatCop(read)}) es menor al mínimo ${formatCop(MIN_BALANCE_COP)}. Por favor corrige el saldo e inténtalo de nuevo.`,
-      declared,
-      read,
       refCode,
     };
   }

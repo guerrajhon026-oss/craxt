@@ -1,5 +1,3 @@
-export const MIN_BALANCE_COP = 50_000;
-
 /**
  * Parse Colombian bank money strings into integer COP (whole pesos).
  *
