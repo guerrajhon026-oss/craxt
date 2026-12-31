@@ -21,7 +21,7 @@ export default function PanelPage() {
       <section className="cy-panel cy-admin-login">
         <h2>Próximamente</h2>
         <p className="cy-lead">
-          Por ahora las solicitudes llegan completas por WhatsApp. El panel
+          Por ahora las solicitudes se confirman en el sitio. El panel
           interno lo activamos en una siguiente versión.
         </p>
       </section>

@@ -1,5 +1,4 @@
 export const MIN_BALANCE_COP = 50_000;
-export const WHATSAPP_NUMBER = "573238946374";
 
 /**
  * Parse Colombian bank money strings into integer COP (whole pesos).
@@ -98,89 +97,4 @@ export function formatCopThousandsInput(raw: string): string {
 export function makeVerifyRef(): string {
   const n = Math.floor(Math.random() * 1_000_000);
   return `CY-${String(n).padStart(6, "0")}`;
-}
-
-export type WhatsAppApplicant = {
-  bank?: string;
-  declared?: number;
-  read?: number;
-  name?: string;
-  lastName?: string;
-  documentId?: string;
-  phone?: string;
-  email?: string;
-  amount?: number;
-  days?: number;
-  total?: number;
-  refCode?: string;
-};
-
-function applicantWhatsAppLines(payload?: WhatsAppApplicant): string[] {
-  const fullName = [payload?.name, payload?.lastName].filter(Boolean).join(" ");
-  return [
-    fullName ? `Nombre: ${fullName}` : null,
-    payload?.documentId ? `Cédula: ${payload.documentId}` : null,
-    payload?.phone ? `Celular: ${payload.phone}` : null,
-    payload?.email ? `Correo: ${payload.email}` : null,
-    payload?.bank ? `Banco: ${payload.bank}` : null,
-    payload?.amount != null ? `Monto pedido: ${formatCop(payload.amount)}` : null,
-    payload?.days != null ? `Plazo: ${payload.days} días` : null,
-    payload?.total != null ? `Total a pagar: ${formatCop(payload.total)}` : null,
-    payload?.declared != null
-      ? `Saldo declarado: ${formatCop(payload.declared)}`
-      : null,
-    payload?.read != null ? `Saldo en captura: ${formatCop(payload.read)}` : null,
-  ].filter((line): line is string => Boolean(line));
-}
-
-/** WhatsApp deep link with the full solicitud for advisors. */
-export function buildWhatsAppUrl(payload?: WhatsAppApplicant): string {
-  const ref = payload?.refCode || makeVerifyRef();
-  const lines = [
-    "Hola Credito Ya, completé mi solicitud y deseo continuar con el desembolso.",
-    ...applicantWhatsAppLines(payload),
-    `Referencia: ${ref}`,
-  ];
-  const text = encodeURIComponent(lines.join("\n"));
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
-}
-
-/** Fallback when automatic OCR cannot read the balance — ask for manual review. */
-export function buildManualReviewWhatsAppUrl(
-  opts?: WhatsAppApplicant & { declaredLabel?: string },
-): string {
-  const lines = [
-    "Hola Credito Ya, la verificación automática no pudo leer mi saldo.",
-    "Adjunto la captura de mi app bancaria para revisión manual.",
-    ...applicantWhatsAppLines({
-      ...opts,
-      declared: opts?.declared,
-      read: undefined,
-    }),
-    !opts?.declared && opts?.declaredLabel
-      ? `Saldo declarado: ${opts.declaredLabel}`
-      : null,
-    `Referencia: ${opts?.refCode || makeVerifyRef()}`,
-  ].filter((line): line is string => Boolean(line));
-  const text = encodeURIComponent(lines.join("\n"));
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`;
-}
-
-/** Only allow our official wa.me number (blocks javascript:/open redirects). */
-export function isSafeWhatsAppUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return false;
-    if (parsed.hostname !== "wa.me") return false;
-    if (parsed.username || parsed.password) return false;
-    const path = parsed.pathname.replace(/\/$/, "") || "/";
-    if (path !== `/${WHATSAPP_NUMBER}`) return false;
-    // Only the prefilled text query is allowed.
-    for (const key of parsed.searchParams.keys()) {
-      if (key !== "text") return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
 }

@@ -17,13 +17,13 @@ const display = Outfit({
 export const metadata: Metadata = {
   title: "Credito Ya — Crédito digital en Colombia",
   description:
-    "Solicita tu crédito digital con Credito Ya. Completa tus datos y continúa por WhatsApp.",
+    "Solicita tu crédito digital con Credito Ya. Completa tus datos y envía tu solicitud en línea.",
   applicationName: "Credito Ya",
   robots: { index: true, follow: true },
   openGraph: {
     title: "Credito Ya — Crédito digital en Colombia",
     description:
-      "Evaluación ágil, 100% digital. Completa tu solicitud y continúa el desembolso por WhatsApp.",
+      "Evaluación ágil, 100% digital. Completa tu solicitud y recibe la confirmación en el sitio.",
     locale: "es_CO",
     type: "website",
   },

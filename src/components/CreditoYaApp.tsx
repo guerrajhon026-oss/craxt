@@ -13,10 +13,8 @@ import {
   computeBreakdown,
 } from "@/lib/calc";
 import {
-  buildWhatsAppUrl,
   formatCop,
   formatCopThousandsInput,
-  isSafeWhatsAppUrl,
   MIN_BALANCE_COP,
   parseCopAmount,
 } from "@/lib/money";
@@ -51,7 +49,6 @@ export function CreditoYaApp() {
   const [bank, setBank] = useState("Bancolombia");
   const [declared, setDeclared] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
-  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
 
   const breakdown = useMemo(
     () => computeBreakdown(amount, days),
@@ -77,28 +74,8 @@ export function CreditoYaApp() {
       );
       return;
     }
-    const url = buildWhatsAppUrl({
-      bank,
-      name: firstName,
-      lastName,
-      documentId,
-      phone,
-      email: email || undefined,
-      amount,
-      days,
-      total: breakdown.total,
-      declared: declaredPesos,
-    });
-    if (!isSafeWhatsAppUrl(url)) {
-      setFormError("No pudimos abrir WhatsApp. Inténtalo de nuevo.");
-      return;
-    }
-    setWhatsappUrl(url);
     setStep("received");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    window.setTimeout(() => {
-      window.location.assign(url);
-    }, 1800);
   }
 
   return (
@@ -146,8 +123,8 @@ export function CreditoYaApp() {
                 <p className="cy-cupo-trust">{CUPO_TRUST}</p>
               </div>
               <p className="cy-lead">
-                Define el monto y el plazo, completa tus datos y continúa por
-                WhatsApp. Evaluación ágil, 100% digital.
+                Define el monto y el plazo, completa tus datos y envía tu
+                solicitud. Evaluación ágil, 100% digital.
               </p>
               <div className="cy-pills">
                 <span>Evaluación ágil</span>
@@ -263,10 +240,10 @@ export function CreditoYaApp() {
               </article>
               <article>
                 <span>3</span>
-                <h3>Continúa por WhatsApp</h3>
+                <h3>Recibe la confirmación</h3>
                 <p>
-                  Envía tu solicitud y un asesor te atiende por WhatsApp para el
-                  desembolso.
+                  Envía tu solicitud. Si el saldo cumple el mínimo, verás en
+                  pantalla que quedó recibida.
                 </p>
               </article>
             </div>
@@ -286,8 +263,8 @@ export function CreditoYaApp() {
           <p className="cy-step-tag">Paso 2 de 2</p>
           <h1>Completa tu solicitud</h1>
           <p className="cy-lead">
-            Completa la información personal y bancaria para continuar por
-            WhatsApp.
+            Completa la información personal y bancaria para enviar tu
+            solicitud.
           </p>
 
           <div className="cy-summary">
@@ -388,8 +365,8 @@ export function CreditoYaApp() {
               </label>
             </div>
             <p className="cy-privacy">
-              Al continuar, tu solicitud se envía por WhatsApp a Credito Ya con
-              tus datos para el desembolso. No vendemos tus datos.
+              Usamos tus datos solo para tramitar esta solicitud. No vendemos
+              tus datos.
             </p>
             {formError ? (
               <p className="cy-alert" role="alert">
@@ -397,7 +374,7 @@ export function CreditoYaApp() {
               </p>
             ) : null}
             <button type="submit" className="cy-cta">
-              Continuar por WhatsApp
+              Enviar solicitud
             </button>
           </form>
         </section>
@@ -408,14 +385,14 @@ export function CreditoYaApp() {
           <div className="cy-check" aria-hidden>
             ✓
           </div>
-          <h1>Solicitud lista</h1>
+          <h1>Solicitud recibida</h1>
           <p className="cy-lead">
-            Un asesor de Credito Ya te atiende por WhatsApp para continuar el
+            Recibimos tu solicitud. Revisaremos tus datos para continuar el
             desembolso.
           </p>
           <div className="cy-ok-box">
-            No envíes dinero ni claves: el siguiente paso es solo conversar con
-            el asesor.
+            No envíes dinero ni claves. Un asesor de Credito Ya revisará tu
+            solicitud.
           </div>
           <div className="cy-summary">
             <div>
@@ -424,15 +401,9 @@ export function CreditoYaApp() {
             </div>
             <div className="full">
               <span>Estado</span>
-              <strong className="ok">Continuar por WhatsApp</strong>
+              <strong className="ok">Solicitud recibida</strong>
             </div>
           </div>
-          {whatsappUrl ? (
-            <a className="cy-cta cy-wa" href={whatsappUrl}>
-              Continuar por WhatsApp
-            </a>
-          ) : null}
-          <p className="cy-calc-foot">Abriendo WhatsApp…</p>
         </section>
       ) : null}
 
