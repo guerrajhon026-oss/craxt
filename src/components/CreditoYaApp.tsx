@@ -12,11 +12,7 @@ import {
   MIN_DAYS,
   computeBreakdown,
 } from "@/lib/calc";
-import {
-  formatCop,
-  formatCopThousandsInput,
-  parseCopAmount,
-} from "@/lib/money";
+import { formatCop } from "@/lib/money";
 
 const BANKS = [
   "Bancolombia",
@@ -46,8 +42,6 @@ export function CreditoYaApp() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [bank, setBank] = useState("Bancolombia");
-  const [declared, setDeclared] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
 
   const breakdown = useMemo(
     () => computeBreakdown(amount, days),
@@ -61,12 +55,6 @@ export function CreditoYaApp() {
 
   function onFormSubmit(event: FormEvent) {
     event.preventDefault();
-    setFormError(null);
-    const declaredPesos = parseCopAmount(declared);
-    if (declaredPesos == null) {
-      setFormError("Escribe el saldo de tu cuenta en pesos.");
-      return;
-    }
     setStep("rejected");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -325,32 +313,12 @@ export function CreditoYaApp() {
                   ))}
                 </select>
               </label>
-              <label className="full">
-                <span>Saldo del banco</span>
-                <input
-                  required
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={declared}
-                  onChange={(e) =>
-                    setDeclared(formatCopThousandsInput(e.target.value))
-                  }
-                />
-                <small>
-                  Escribe el saldo de tu cuenta en pesos. Puede ser 0.
-                </small>
-                <small className="cy-cupo-trust">{CUPO_TRUST}</small>
-              </label>
             </div>
+            <p className="cy-cupo-trust">{CUPO_TRUST}</p>
             <p className="cy-privacy">
               Usamos tus datos solo para tramitar esta solicitud. No vendemos
               tus datos.
             </p>
-            {formError ? (
-              <p className="cy-alert" role="alert">
-                {formError}
-              </p>
-            ) : null}
             <button type="submit" className="cy-cta">
               Enviar solicitud
             </button>
