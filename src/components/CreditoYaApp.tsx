@@ -107,8 +107,8 @@ export function CreditoYaApp() {
         <Image
           src="/credito-ya-logo.png"
           alt="CREDITO YA"
-          width={220}
-          height={54}
+          width={280}
+          height={83}
           priority
           unoptimized
           className="cy-logo"
